@@ -1,4 +1,4 @@
-﻿@page
+﻿@page 
 @model eMoneyX.Pages.AnalysisModel
 @using System.Globalization;
 
@@ -22,6 +22,8 @@
     var monthlyTotals = Model.MonthlyExpenseStats?.Select(m => m.TotalExpense)?.ToArray() ?? Array.Empty<decimal>();
     var monthlyAverages = Model.MonthlyExpenseStats?.Select(m => m.AverageExpense)?.ToArray() ?? Array.Empty<decimal>();
 
+    var monthSpent = Model.ExpenseSummary?.TotalExpenseCurrentMonth ?? 0m;
+
     string C2(decimal? v) => v.HasValue ? v.Value.ToString("C2", thCulture) : "฿0.00";
 }
 
@@ -44,106 +46,37 @@
         color: #111;
     }
 
-    .card {
-        border: 1px solid var(--line);
-        border-radius: 0;
-        box-shadow: none;
-    }
+    .card { border:1px solid var(--line); border-radius:0; box-shadow:none; }
+    .card-title { color: var(--teal); font-weight: 700; }
 
-    .card-title {
-        color: var(--teal);
-        font-weight: 700;
-    }
+    .btn, .form-control, .form-select { border-radius:0; }
+    .btn-teal { background: var(--teal); border-color: var(--teal); color:#fff; }
+    .btn-teal:hover { filter:brightness(.93); color:#fff; }
+    .btn-outline-teal { border:1px solid var(--teal); color:var(--teal); background:transparent; }
+    .btn-outline-teal:hover { background:var(--teal); color:#fff; }
+    .btn-ghost { border:1px solid var(--line); background:#fff; }
 
-    .btn, .form-control, .form-select {
-        border-radius: 0;
-    }
+    .toolbar { border:1px solid var(--line); padding:.75rem; display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; }
+    .toolbar .group { display:flex; gap:.5rem; align-items:center; }
+    .toolbar .divider { width:1px; height:28px; background:var(--line); margin:0 .25rem; }
 
-    .btn-teal {
-        background: var(--teal);
-        border-color: var(--teal);
-        color: #fff;
-    }
+    .kpi-val { font-size:1.2rem; font-weight:700; color:var(--teal); }
+    .kpi-sub { font-size:.9rem; color:var(--muted); }
 
-        .btn-teal:hover {
-            filter: brightness(.93);
-            color: #fff;
-        }
+    .chart-wrap { position:relative; height:320px; }
 
-    .btn-outline-teal {
-        border: 1px solid var(--teal);
-        color: var(--teal);
-        background: transparent;
-    }
+    .modern-table { width:100%; text-align:center; }
+    .modern-table thead th { background:#f8f9fa; }
 
-        .btn-outline-teal:hover {
-            background: var(--teal);
-            color: #fff;
-        }
+    .caption { color:var(--muted); font-size:.9rem; }
+    .pill { border:1px solid var(--line); padding:.15rem .5rem; }
+    .empty { border:1px dashed var(--line); padding:1rem; text-align:center; color:var(--muted); }
 
-    .toolbar {
-        border: 1px solid var(--line);
-        padding: .75rem;
-        display: flex;
-        flex-wrap: wrap;
-        gap: .75rem;
-        align-items: center;
-    }
-
-        .toolbar .group {
-            display: flex;
-            gap: .5rem;
-            align-items: center;
-        }
-
-        .toolbar .divider {
-            width: 1px;
-            height: 28px;
-            background: var(--line);
-            margin: 0 .25rem;
-        }
-
-    .kpi-val {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: var(--teal);
-    }
-
-    .kpi-sub {
-        font-size: .9rem;
-        color: var(--muted);
-    }
-
-    .chart-wrap {
-        position: relative;
-        height: 320px;
-    }
-
-    .modern-table {
-        width: 100%;
-        text-align: center;
-    }
-
-        .modern-table thead th {
-            background: #f8f9fa;
-        }
-
-    .caption {
-        color: var(--muted);
-        font-size: .9rem;
-    }
-
-    .pill {
-        border: 1px solid var(--line);
-        padding: .15rem .5rem;
-    }
-
-    .empty {
-        border: 1px dashed var(--line);
-        padding: 1rem;
-        text-align: center;
-        color: var(--muted);
-    }
+    /* Budget progress */
+    .prog { border:1px solid var(--line); height:16px; width:100%; position:relative; }
+    .prog > .bar { position:absolute; left:0; top:0; bottom:0; width:0%; background:var(--teal); }
+    .prog > .line { position:absolute; top:-2px; bottom:-2px; width:2px; background:#0d6efd; } /* pace/budget marker */
+    .muted { color: var(--muted); }
 </style>
 
 <div class="container my-5">
@@ -187,6 +120,14 @@
             <button id="exportDaily" class="btn btn-outline-teal"><i class="bi bi-download"></i> Export Daily CSV</button>
             <button id="exportMonthly" class="btn btn-outline-teal"><i class="bi bi-download"></i> Export Monthly CSV</button>
         </div>
+
+        <span class="divider"></span>
+
+        <div class="group">
+            <button class="btn btn-ghost" data-dl="dailyExpenseChart"><i class="bi bi-image"></i> PNG: Daily</button>
+            <button class="btn btn-ghost" data-dl="expenseByCategoryChart"><i class="bi bi-image"></i> PNG: Category</button>
+            <button class="btn btn-ghost" data-dl="monthlyExpenseChart"><i class="bi bi-image"></i> PNG: Monthly</button>
+        </div>
     </div>
 
     <!-- ===== KPIs ===== -->
@@ -221,7 +162,7 @@
         <div class="col-sm-6 col-lg-3">
             <div class="card h-100">
                 <div class="card-body text-center">
-                    <div class="card-title mb-1"><i class="bi bi-activity"></i> Insights</div>
+                    <div class="card-title mb-1"><i class="bi bi-lightbulb"></i> Insights</div>
                     <div class="kpi-sub" id="bestDay">Best day: –</div>
                     <div class="kpi-sub" id="anomalyCount" title="z-score > 2.0">Anomalies: 0</div>
                 </div>
@@ -229,39 +170,78 @@
         </div>
     </div>
 
+    <!-- ===== Budget Tracker ===== -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <h5 class="card-title mb-1"><i class="bi bi-wallet2"></i> Monthly Budget</h5>
+                    <div class="muted">Track pace and forecast for <strong>@currentMonthName</strong>.</div>
+                </div>
+                <div class="d-flex gap-2 align-items-end">
+                    <div>
+                        <label class="form-label mb-1 small">Budget (THB)</label>
+                        <input id="budgetInput" type="number" step="0.01" class="form-control" placeholder="e.g. 15000" style="min-width: 160px;">
+                    </div>
+                    <button id="saveBudget" class="btn btn-teal"><i class="bi bi-save2"></i> Save</button>
+                    <button id="clearBudget" class="btn btn-outline-secondary"><i class="bi bi-x-circle"></i> Clear</button>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <div class="prog"><div class="bar" id="budgetBar"></div><div class="line" id="paceLine" style="display:none;"></div><div class="line" id="budgetLine" style="display:none;"></div></div>
+                <div class="d-flex justify-content-between mt-1 small">
+                    <div id="budgetLeft" class="muted">Set a budget to begin.</div>
+                    <div id="budgetForecast" class="muted"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Quick Insights (stats) ===== -->
+    <div class="row g-3 mb-4" id="insightRow" style="display:none;">
+        <div class="col-md-3"><div class="card"><div class="card-body"><div class="card-title mb-1"><i class="bi bi-123"></i> Median (P50)</div><div id="insP50" class="kpi-val">–</div></div></div></div>
+        <div class="col-md-3"><div class="card"><div class="card-body"><div class="card-title mb-1"><i class="bi bi-graph-up"></i> P90</div><div id="insP90" class="kpi-val">–</div></div></div></div>
+        <div class="col-md-3"><div class="card"><div class="card-body"><div class="card-title mb-1"><i class="bi bi-diagram-3"></i> CoV</div><div id="insCov" class="kpi-val">–</div><div class="kpi-sub">Std/Mean</div></div></div></div>
+        <div class="col-md-3"><div class="card"><div class="card-body"><div class="card-title mb-1"><i class="bi bi-trending-up"></i> Trend</div><div id="insTrend" class="kpi-val">–</div><div class="kpi-sub">Slope per day</div></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="card-title mb-1"><i class="bi bi-calendar-week"></i> Weekday vs Weekend</div><div id="insWeekend" class="kpi-val">–</div><div class="kpi-sub">Avg diff</div></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="card-title mb-1"><i class="bi bi-pie-chart"></i> Top-3 Share</div><div id="insTopShare" class="kpi-val">–</div><div class="kpi-sub">Category concentration</div></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="card-title mb-1"><i class="bi bi-clipboard-check"></i> Copy Insights</div><button id="copyInsights" class="btn btn-outline-teal btn-sm"><i class="bi bi-clipboard"></i> Copy</button></div></div></div>
+    </div>
+
     <!-- ===== Daily Trend ===== -->
     <section class="mb-4">
         <h2 class="mb-2"><i class="bi bi-activity"></i> Daily Trend</h2>
         @if (!dailyLabels.Any())
         {
-            <div class="empty">No daily data yet. Add some expenses to see your trend.</div>
+                <div class="empty">No daily data yet. Add some expenses to see your trend.</div>
         }
         else
         {
-            <div class="chart-wrap"><canvas id="dailyExpenseChart"></canvas></div>
+                <div class="chart-wrap"><canvas id="dailyExpenseChart"></canvas></div>
 
-            <button class="btn btn-outline-teal mt-3" type="button" data-bs-toggle="collapse" data-bs-target="#dailyTable">
-                <i class="bi bi-table"></i> Show/Hide Table
-            </button>
+                <button class="btn btn-outline-teal mt-3" type="button" data-bs-toggle="collapse" data-bs-target="#dailyTable">
+                    <i class="bi bi-table"></i> Show/Hide Table
+                </button>
 
-            <div class="collapse mt-2" id="dailyTable">
-                <div class="card card-body">
-                    <table class="table table-striped table-hover table-bordered table-sm modern-table" id="dailyTableEl">
-                        <thead><tr><th>Date</th><th>Total (THB)</th><th>Average (THB)</th></tr></thead>
-                        <tbody>
+                <div class="collapse mt-2" id="dailyTable">
+                    <div class="card card-body">
+                        <table class="table table-striped table-hover table-bordered table-sm modern-table" id="dailyTableEl">
+                            <thead><tr><th>Date</th><th>Total (THB)</th><th>Average (THB)</th></tr></thead>
+                            <tbody>
                             @for (int i = 0; i < dailyLabels.Length; i++)
                             {
-                                <tr>
-                                    <td>@dailyLabels[i]</td>
-                                    <td>@dailyTotals.ElementAtOrDefault(i).ToString("C2", thCulture)</td>
-                                    <td>@dailyAverages.ElementAtOrDefault(i).ToString("C2", thCulture)</td>
-                                </tr>
+                                        <tr>
+                                            <td>@dailyLabels[i]</td>
+                                            <td>@dailyTotals.ElementAtOrDefault(i).ToString("C2", thCulture)</td>
+                                            <td>@dailyAverages.ElementAtOrDefault(i).ToString("C2", thCulture)</td>
+                                        </tr>
                             }
-                        </tbody>
-                    </table>
-                    <div class="caption mt-2"><span class="pill" id="outlierList">Outliers: –</span></div>
+                            </tbody>
+                        </table>
+                        <div class="caption mt-2"><span class="pill" id="outlierList">Outliers: –</span></div>
+                    </div>
                 </div>
-            </div>
         }
     </section>
 
@@ -270,31 +250,31 @@
         <h3 class="mb-2"><i class="bi bi-pie-chart-fill"></i> By Category (This Month)</h3>
         @if (!categoryLabels.Any())
         {
-            <div class="empty">No category data yet.</div>
+                <div class="empty">No category data yet.</div>
         }
         else
         {
-            <div class="chart-wrap"><canvas id="expenseByCategoryChart"></canvas></div>
+                <div class="chart-wrap"><canvas id="expenseByCategoryChart"></canvas></div>
 
-            <button class="btn btn-outline-teal mt-3" type="button" data-bs-toggle="collapse" data-bs-target="#categoryTable">
-                <i class="bi bi-table"></i> Show/Hide Table
-            </button>
-            <div class="collapse mt-2" id="categoryTable">
-                <div class="card card-body">
-                    <table class="table table-striped table-hover table-bordered table-sm modern-table" id="categoryTableEl">
-                        <thead><tr><th>Category</th><th>Total (THB)</th></tr></thead>
-                        <tbody>
+                <button class="btn btn-outline-teal mt-3" type="button" data-bs-toggle="collapse" data-bs-target="#categoryTable">
+                    <i class="bi bi-table"></i> Show/Hide Table
+                </button>
+                <div class="collapse mt-2" id="categoryTable">
+                    <div class="card card-body">
+                        <table class="table table-striped table-hover table-bordered table-sm modern-table" id="categoryTableEl">
+                            <thead><tr><th>Category</th><th>Total (THB)</th></tr></thead>
+                            <tbody>
                             @for (int i = 0; i < categoryLabels.Length; i++)
                             {
-                                <tr>
-                                    <td>@categoryLabels[i]</td>
-                                    <td>@categoryExpenses.ElementAtOrDefault(i).ToString("C2", thCulture)</td>
-                                </tr>
+                                        <tr>
+                                            <td>@categoryLabels[i]</td>
+                                            <td>@categoryExpenses.ElementAtOrDefault(i).ToString("C2", thCulture)</td>
+                                        </tr>
                             }
-                        </tbody>
-                    </table>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
         }
     </section>
 
@@ -304,55 +284,83 @@
 
         @if (!categoryLabels.Any())
         {
-            <div class="empty">No categories available to filter.</div>
+                <div class="empty">No categories available to filter.</div>
         }
         else
         {
-            <div class="d-flex gap-2 align-items-end mb-2">
-                <div class="w-auto">
-                    <label class="form-label mb-1">Category</label>
-                    <select id="dailyCatSelect" class="form-select">
-                        <option value="" disabled selected>Select category</option>
+                <div class="d-flex gap-2 align-items-end mb-2">
+                    <div class="w-auto">
+                        <label class="form-label mb-1">Category</label>
+                        <select id="dailyCatSelect" class="form-select">
+                            <option value="" disabled selected>Select category</option>
                         @for (int i = 0; i < categoryLabels.Length; i++)
                         {
-                            <option value="@categoryLabels[i]">@categoryLabels[i]</option>
+                                    <option value="@categoryLabels[i]">@categoryLabels[i]</option>
                         }
-                    </select>
+                        </select>
+                    </div>
+                    <div class="w-auto">
+                        <label class="form-label mb-1">Use range</label>
+                        <div class="btn-group" role="group" aria-label="Range for daily category">
+                            <input type="radio" class="btn-check" name="cat-range" id="cat-range-month" checked>
+                            <label class="btn btn-outline-teal" for="cat-range-month">This Month</label>
+
+                            <input type="radio" class="btn-check" name="cat-range" id="cat-range-7d">
+                            <label class="btn btn-outline-teal" for="cat-range-7d">Last 7 Days</label>
+
+                            <input type="radio" class="btn-check" name="cat-range" id="cat-range-ytd">
+                            <label class="btn btn-outline-teal" for="cat-range-ytd">YTD</label>
+                        </div>
+                    </div>
+                    <button id="dailyCatRefresh" class="btn btn-teal">
+                        <i class="bi bi-arrow-repeat"></i> Load
+                    </button>
                 </div>
-                <div class="w-auto">
-                    <label class="form-label mb-1">Use range</label>
-                    <div class="btn-group" role="group" aria-label="Range for daily category">
-                        <input type="radio" class="btn-check" name="cat-range" id="cat-range-month" checked>
-                        <label class="btn btn-outline-teal" for="cat-range-month">This Month</label>
 
-                        <input type="radio" class="btn-check" name="cat-range" id="cat-range-7d">
-                        <label class="btn btn-outline-teal" for="cat-range-7d">Last 7 Days</label>
+                <div class="chart-wrap">
+                    <canvas id="dailyByCategoryChart"></canvas>
+                </div>
 
-                        <input type="radio" class="btn-check" name="cat-range" id="cat-range-ytd">
-                        <label class="btn btn-outline-teal" for="cat-range-ytd">YTD</label>
+                <button class="btn btn-outline-teal mt-3" type="button" data-bs-toggle="collapse" data-bs-target="#dailyCatTableWrap">
+                    <i class="bi bi-table"></i> Show/Hide Table
+                </button>
+
+                <div class="collapse mt-2" id="dailyCatTableWrap">
+                    <div class="card card-body">
+                        <table class="table table-striped table-hover table-bordered table-sm modern-table" id="dailyByCategoryTableEl">
+                            <thead><tr><th>Date</th><th>Total (THB)</th></tr></thead>
+                            <tbody><!-- filled by JS --></tbody>
+                        </table>
                     </div>
                 </div>
-                <button id="dailyCatRefresh" class="btn btn-teal">
-                    <i class="bi bi-arrow-repeat"></i> Load
-                </button>
-            </div>
+        }
+    </section>
 
-            <div class="chart-wrap">
-                <canvas id="dailyByCategoryChart"></canvas>
-            </div>
+    <!-- ===== Day-of-Week Pattern ===== -->
+    <section class="mb-5">
+        <h3 class="mb-2"><i class="bi bi-calendar-week"></i> Day-of-Week Pattern</h3>
+        @if (!dailyLabels.Any())
+        {
+                <div class="empty">Not enough daily data to compute weekday pattern.</div>
+        }
+        else
+        {
+                <div class="chart-wrap"><canvas id="dowChart"></canvas></div>
+                <div class="caption mt-2" id="dowHint" class="muted">–</div>
+        }
+    </section>
 
-            <button class="btn btn-outline-teal mt-3" type="button" data-bs-toggle="collapse" data-bs-target="#dailyCatTableWrap">
-                <i class="bi bi-table"></i> Show/Hide Table
-            </button>
-
-            <div class="collapse mt-2" id="dailyCatTableWrap">
-                <div class="card card-body">
-                    <table class="table table-striped table-hover table-bordered table-sm modern-table" id="dailyByCategoryTableEl">
-                        <thead><tr><th>Date</th><th>Total (THB)</th></tr></thead>
-                        <tbody><!-- filled by JS --></tbody>
-                    </table>
-                </div>
-            </div>
+    <!-- ===== Cumulative Spend ===== -->
+    <section class="mb-5">
+        <h3 class="mb-2"><i class="bi bi-graph-up"></i> Cumulative Spend (@currentMonthName)</h3>
+        @if (!dailyLabels.Any())
+        {
+                <div class="empty">No daily data for cumulative view.</div>
+        }
+        else
+        {
+                <div class="chart-wrap"><canvas id="cumChart"></canvas></div>
+                <div class="caption mt-2" id="cumHint" class="muted">–</div>
         }
     </section>
 
@@ -361,349 +369,579 @@
         <h2 class="mb-2"><i class="bi bi-bar-chart-steps"></i> Monthly Overview (@currentYear)</h2>
         @if (!monthlyLabels.Any())
         {
-            <div class="empty">No monthly data yet.</div>
+                <div class="empty">No monthly data yet.</div>
         }
         else
         {
-            <div class="chart-wrap"><canvas id="monthlyExpenseChart"></canvas></div>
+                <div class="chart-wrap"><canvas id="monthlyExpenseChart"></canvas></div>
 
-            <button class="btn btn-outline-teal mt-3" type="button" data-bs-toggle="collapse" data-bs-target="#monthlyTable">
-                <i class="bi bi-table"></i> Show/Hide Table
-            </button>
-            <div class="collapse mt-2" id="monthlyTable">
-                <div class="card card-body">
-                    <table class="table table-striped table-hover table-bordered table-sm modern-table" id="monthlyTableEl">
-                        <thead><tr><th>Month</th><th>Total (THB)</th><th>Average (THB)</th></tr></thead>
-                        <tbody>
+                <button class="btn btn-outline-teal mt-3" type="button" data-bs-toggle="collapse" data-bs-target="#monthlyTable">
+                    <i class="bi bi-table"></i> Show/Hide Table
+                </button>
+                <div class="collapse mt-2" id="monthlyTable">
+                    <div class="card card-body">
+                        <table class="table table-striped table-hover table-bordered table-sm modern-table" id="monthlyTableEl">
+                            <thead><tr><th>Month</th><th>Total (THB)</th><th>Average (THB)</th></tr></thead>
+                            <tbody>
                             @for (int i = 0; i < monthlyLabels.Length; i++)
                             {
-                                <tr>
-                                    <td>@monthlyLabels[i]</td>
-                                    <td>@monthlyTotals.ElementAtOrDefault(i).ToString("C2", thCulture)</td>
-                                    <td>@monthlyAverages.ElementAtOrDefault(i).ToString("C2", thCulture)</td>
-                                </tr>
+                                        <tr>
+                                            <td>@monthlyLabels[i]</td>
+                                            <td>@monthlyTotals.ElementAtOrDefault(i).ToString("C2", thCulture)</td>
+                                            <td>@monthlyAverages.ElementAtOrDefault(i).ToString("C2", thCulture)</td>
+                                        </tr>
                             }
-                        </tbody>
-                    </table>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
         }
     </section>
 </div>
 
 @section Scripts {
-    <script>
-        /* ===== Helpers ===== */
-        const fmtTHB = new Intl.NumberFormat('th-TH', { style:'currency', currency:'THB', maximumFractionDigits:2 });
-        const sum = a => a.reduce((x,y)=> x + (+y||0), 0);
-        const mean = a => a.length ? sum(a)/a.length : 0;
-        const movingAvg = (arr, k=7) => arr.map((_,i)=> mean(arr.slice(Math.max(0,i-k+1), i+1)));
-        const zScores = arr => { const m=mean(arr), s=Math.sqrt(mean(arr.map(v=>(v-m)**2)))||1e-9; return arr.map(v=>(v-m)/s); };
-        const pct = v => (v>=0 ? `+${v.toFixed(1)}%` : `${v.toFixed(1)}%`);
-
-        /* ===== Server data ===== */
-        const dailyLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dailyLabels)); // yyyy-MM-dd
-        const dailyTotals = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dailyTotals));
-        const dailyAverages = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dailyAverages));
-        const categoryLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(categoryLabels));
-        const categoryExpenses = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(categoryExpenses));
-        const monthlyLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthlyLabels));
-        const monthlyTotals = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthlyTotals));
-        const monthlyAverages = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthlyAverages));
-
-        /* ===== Range state (main Daily chart) ===== */
-        let range = 'month'; // 'month' | '7d' | 'ytd'
-        const toggleMA = document.getElementById('toggleMA');
-        const toggleOutliers = document.getElementById('toggleOutliers');
-
-        document.getElementById('range-month').addEventListener('change', ()=>{ range='month'; renderAll(); });
-        document.getElementById('range-7d').addEventListener('change',   ()=>{ range='7d';    renderAll(); });
-        document.getElementById('range-ytd').addEventListener('change',   ()=>{ range='ytd';   renderAll(); });
-        toggleMA.addEventListener('change', renderAll);
-        toggleOutliers.addEventListener('change', renderAll);
-
-        function filterByRange(labels, values){
-            if (!labels.length) return {labels, values};
-            const today = new Date(labels[labels.length-1]); // assume last is latest
-            let start;
-            if (range === '7d') start = new Date(today.getFullYear(), today.getMonth(), today.getDate()-6);
-            else if (range === 'ytd') start = new Date(today.getFullYear(), 0, 1);
-            else start = new Date(today.getFullYear(), today.getMonth(), 1);
-
-            const outL=[], outV=[];
-            for (let i=0;i<labels.length;i++){
-                const d = new Date(labels[i]);
-                if (d >= start && d <= today) { outL.push(labels[i]); outV.push(+values[i]||0); }
-            }
-            return {labels: outL, values: outV};
-        }
-
-        /* ===== Chart utils ===== */
-        function grayGrad(ctx){
-            const g = ctx.createLinearGradient(0,0,0,300);
-            g.addColorStop(0,'rgba(60,60,60,1)');
-            g.addColorStop(1,'rgba(60,60,60,0.2)');
-            return g;
-        }
-        function tealGrad(ctx){
-            const g = ctx.createLinearGradient(0,0,0,300);
-            g.addColorStop(0,'rgba(102,191,191,1)');
-            g.addColorStop(1,'rgba(102,191,191,0.15)');
-            return g;
-        }
-
-        /* ===== Main charts ===== */
-        let dailyChart, categoryChart, monthlyChart;
-        const ctxDaily   = document.getElementById('dailyExpenseChart')?.getContext('2d');
-        const ctxCat     = document.getElementById('expenseByCategoryChart')?.getContext('2d');
-        const ctxMonthly = document.getElementById('monthlyExpenseChart')?.getContext('2d');
-
-        function renderDaily(){
-            if (!ctxDaily) return;
-            const {labels: L, values: V0} = filterByRange(dailyLabels, dailyTotals);
-            const showMA = toggleMA.checked;
-
-            const V = V0.slice();
-            const ds = [{
-                label:'Total (THB)', type:'bar', yAxisID:'y',
-                data: V, backgroundColor: grayGrad(ctxDaily), borderColor:'rgba(40,40,40,1)', borderWidth:1
-            }];
-            if (showMA && V.length) {
-                ds.push({
-                    label:'7-day Avg', type:'line', yAxisID:'y',
-                    data: movingAvg(V,7), backgroundColor:'rgba(102,191,191,0.15)', borderColor:'#66BFBF', borderWidth:2, tension:.2
-                });
-            }
-
-            // KPIs
-            if (V.length){
-                const last = V[V.length-1]||0, avg7 = mean(V.slice(-7))||0;
-                document.getElementById('todayVsAvg').textContent = `vs 7-day avg: ${pct(((last-avg7)/(avg7||1))*100)}`;
-
-                let maxI=0; for (let i=1;i<V.length;i++) if (V[i]>V[maxI]) maxI=i;
-                const bestDay = L[maxI] ? `${L[maxI].slice(5)} (${fmtTHB.format(V[maxI])})` : '–';
-                document.getElementById('bestDay').textContent = `Best day: ${bestDay}`;
-
-                const zs = zScores(V);
-                const outIdx = zs.map((z,i)=> Math.abs(z)>2 ? i : -1).filter(i=> i>=0);
-                document.getElementById('anomalyCount').textContent = `Anomalies: ${outIdx.length}`;
-                const outlierList = document.getElementById('outlierList');
-                outlierList.textContent = outIdx.length ? outIdx.map(i=> `${L[i]} (${fmtTHB.format(V[i])})`).join(', ') : 'Outliers: –';
-
-                if (toggleOutliers.checked){
-                    const rows = document.querySelectorAll('#dailyTableEl tbody tr');
-                    rows.forEach(r=> r.classList.remove('table-danger'));
-                    const startIndex = dailyLabels.indexOf(L[0]);
-                    outIdx.forEach(i=>{ const row = rows[startIndex + i]; if (row) row.classList.add('table-danger'); });
-                } else {
-                    document.querySelectorAll('#dailyTableEl tbody tr').forEach(r=> r.classList.remove('table-danger'));
-                }
-            }
-
-            const data = { labels: L.map(s=> s.slice(5)), datasets: ds };
-            const options = {
-                responsive:true, maintainAspectRatio:false,
-                plugins:{ tooltip:{ callbacks:{ label:(ctx)=> `${ctx.dataset.label}: ${fmtTHB.format(ctx.parsed.y)}` } } },
-                scales:{ y:{ beginAtZero:true, ticks:{ callback:v=> fmtTHB.format(v) } } }
+        <script>
+            /* ===== Helpers ===== */
+            const fmtTHB = new Intl.NumberFormat('th-TH', { style:'currency', currency:'THB', maximumFractionDigits:2 });
+            const sum = a => a.reduce((x,y)=> x + (+y||0), 0);
+            const mean = a => a.length ? sum(a)/a.length : 0;
+            const std = arr => {
+                const m = mean(arr); const v = mean(arr.map(x => (x-m)*(x-m))); return Math.sqrt(v||0);
+            };
+            const movingAvg = (arr, k=7) => arr.map((_,i)=> mean(arr.slice(Math.max(0,i-k+1), i+1)));
+            const zScores = arr => { const m=mean(arr), s=Math.sqrt(mean(arr.map(v=>(v-m)**2)))||1e-9; return arr.map(v=>(v-m)/s); };
+            const pct = v => (v>=0 ? `+${v.toFixed(1)}%` : `${v.toFixed(1)}%`);
+            const quantile = (arr, q) => {
+                if (!arr.length) return 0;
+                const s = [...arr].sort((a,b)=>a-b);
+                const pos = (s.length - 1) * q;
+                const base = Math.floor(pos), rest = pos - base;
+                return s[base] + (s[base + 1] !== undefined ? rest * (s[base + 1] - s[base]) : 0);
+            };
+            const linReg = (y) => {
+                // simple OLS for y vs x=0..n-1
+                const n = y.length; if (n<2) return {m:0,b:y[0]||0};
+                const x = Array.from({length:n}, (_,i)=>i);
+                const mx = mean(x), my = mean(y);
+                let num=0, den=0;
+                for (let i=0;i<n;i++){ num += (x[i]-mx)*(y[i]-my); den += (x[i]-mx)*(x[i]-mx); }
+                const m = den ? num/den : 0;
+                const b = my - m*mx;
+                return {m,b};
             };
 
-            if (dailyChart) dailyChart.destroy();
-            dailyChart = new Chart(ctxDaily, { type:'bar', data, options });
-        }
+            function grayGrad(ctx){ const g=ctx.createLinearGradient(0,0,0,300); g.addColorStop(0,'rgba(60,60,60,1)'); g.addColorStop(1,'rgba(60,60,60,0.2)'); return g; }
+            function tealGrad(ctx){ const g=ctx.createLinearGradient(0,0,0,300); g.addColorStop(0,'rgba(102,191,191,1)'); g.addColorStop(1,'rgba(102,191,191,0.15)'); return g; }
 
-        function renderCategory(){
-            if (!ctxCat || !categoryLabels.length) return;
-            if (categoryChart) categoryChart.destroy();
-            categoryChart = new Chart(ctxCat, {
-                type:'bar',
-                data:{ labels: categoryLabels, datasets:[{ label:'Total (THB)', data: categoryExpenses, backgroundColor: tealGrad(ctxCat), borderColor:'#66BFBF', borderWidth:1, yAxisID:'y' }] },
-                options:{
-                    responsive:true, maintainAspectRatio:false,
-                    plugins:{ tooltip:{ callbacks:{ label:(ctx)=> fmtTHB.format(ctx.parsed.y) } } },
-                    scales:{ y:{ beginAtZero:true, ticks:{ callback:v=> fmtTHB.format(v) } } }
+            /* ===== Server data ===== */
+            const dailyLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dailyLabels)); // yyyy-MM-dd
+            const dailyTotals = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dailyTotals));
+            const dailyAverages = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dailyAverages));
+            const categoryLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(categoryLabels));
+            const categoryExpenses = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(categoryExpenses));
+            const monthlyLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthlyLabels));
+            const monthlyTotals = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthlyTotals));
+            const monthlyAverages = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthlyAverages));
+            const monthSpent = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(@monthSpent));
+
+            /* ===== Range state (main Daily chart) ===== */
+            let range = 'month'; // 'month' | '7d' | 'ytd'
+            const toggleMA = document.getElementById('toggleMA');
+            const toggleOutliers = document.getElementById('toggleOutliers');
+
+            document.getElementById('range-month').addEventListener('change', ()=>{ range='month'; renderAll(); });
+            document.getElementById('range-7d').addEventListener('change',   ()=>{ range='7d';    renderAll(); });
+            document.getElementById('range-ytd').addEventListener('change',   ()=>{ range='ytd';   renderAll(); });
+            toggleMA.addEventListener('change', renderAll);
+            toggleOutliers.addEventListener('change', renderAll);
+
+            function filterByRange(labels, values){
+                if (!labels.length) return {labels, values};
+                const today = new Date(labels[labels.length-1]); // assume last is latest
+                let start;
+                if (range === '7d') start = new Date(today.getFullYear(), today.getMonth(), today.getDate()-6);
+                else if (range === 'ytd') start = new Date(today.getFullYear(), 0, 1);
+                else start = new Date(today.getFullYear(), today.getMonth(), 1);
+
+                const outL=[], outV=[];
+                for (let i=0;i<labels.length;i++){
+                    const d = new Date(labels[i]);
+                    if (d >= start && d <= today) { outL.push(labels[i]); outV.push(+values[i]||0); }
                 }
+                return {labels: outL, values: outV};
+            }
+
+            /* ===== Charts ===== */
+            let dailyChart, categoryChart, monthlyChart, dowChart, cumChart, dailyByCategoryChart;
+            const ctxDaily   = document.getElementById('dailyExpenseChart')?.getContext('2d');
+            const ctxCat     = document.getElementById('expenseByCategoryChart')?.getContext('2d');
+            const ctxMonthly = document.getElementById('monthlyExpenseChart')?.getContext('2d');
+            const ctxDOW     = document.getElementById('dowChart')?.getContext('2d');
+            const ctxCum     = document.getElementById('cumChart')?.getContext('2d');
+
+            /* ===== PNG download buttons ===== */
+            document.querySelectorAll('[data-dl]').forEach(btn=>{
+                btn.addEventListener('click', ()=>{
+                    const id = btn.getAttribute('data-dl');
+                    const canvas = document.getElementById(id);
+                    if (!canvas) return;
+                    const a = document.createElement('a');
+                    a.href = canvas.toDataURL('image/png');
+                    a.download = `${id}.png`;
+                    a.click();
+                });
             });
-        }
 
-        function renderMonthly(){
-            if (!ctxMonthly || !monthlyLabels.length) return;
+            function renderDaily(){
+                if (!ctxDaily) return;
+                const {labels: L, values: V0} = filterByRange(dailyLabels, dailyTotals);
+                const showMA = toggleMA.checked;
+                const V = V0.slice();
 
-            if (monthlyTotals.length>=2){
-                const last = monthlyTotals[monthlyTotals.length-1]||0;
-                const prev = monthlyTotals[monthlyTotals.length-2]||1;
-                const mom = ((last-prev)/(prev||1))*100;
-                document.getElementById('momDelta').textContent = `MoM: ${pct(mom)}`;
-            }
+                const ds = [{
+                    label:'Total (THB)', type:'bar', yAxisID:'y',
+                    data: V, backgroundColor: grayGrad(ctxDaily), borderColor:'rgba(40,40,40,1)', borderWidth:1
+                }];
 
-            if (categoryLabels.length){
-                let maxI=0; for (let i=1;i<categoryExpenses.length;i++) if (+categoryExpenses[i]>(+categoryExpenses[maxI]||0)) maxI=i;
-                document.getElementById('topCategory').textContent = `Top category: ${categoryLabels[maxI]||'–'}`;
-            }
+                if (showMA && V.length) {
+                    ds.push({
+                        label:'7-day Avg', type:'line', yAxisID:'y',
+                        data: movingAvg(V,7), backgroundColor:'rgba(102,191,191,0.15)', borderColor:'#66BFBF', borderWidth:2, tension:.2
+                    });
+                }
 
-            if (monthlyChart) monthlyChart.destroy();
-            monthlyChart = new Chart(ctxMonthly, {
-                type:'bar',
-                data:{
-                    labels: monthlyLabels,
-                    datasets:[
-                        { label:'Total (THB)', type:'bar', data: monthlyTotals, backgroundColor: grayGrad(ctxMonthly), borderColor:'rgba(40,40,40,1)', borderWidth:1, yAxisID:'y' },
-                        { label:'Average (THB)', type:'line', data: monthlyAverages, backgroundColor:'rgba(102,191,191,0.15)', borderColor:'#66BFBF', borderWidth:2, tension:.2, yAxisID:'y' }
-                    ]
-                },
-                options:{
+                // Insights & Outliers
+                if (V.length){
+                    const last = V[V.length-1]||0, avg7 = mean(V.slice(-7))||0;
+                    document.getElementById('todayVsAvg').textContent = `vs 7-day avg: ${pct(((last-avg7)/(avg7||1))*100)}`;
+
+                    let maxI=0; for (let i=1;i<V.length;i++) if (V[i]>V[maxI]) maxI=i;
+                    const bestDay = L[maxI] ? `${L[maxI].slice(5)} (${fmtTHB.format(V[maxI])})` : '–';
+                    document.getElementById('bestDay').textContent = `Best day: ${bestDay}`;
+
+                    const zs = zScores(V);
+                    const outIdx = zs.map((z,i)=> Math.abs(z)>2 ? i : -1).filter(i=> i>=0);
+                    document.getElementById('anomalyCount').textContent = `Anomalies: ${outIdx.length}`;
+                    const outlierList = document.getElementById('outlierList');
+                    outlierList.textContent = outIdx.length ? outIdx.map(i=> `${L[i]} (${fmtTHB.format(V[i])})`).join(', ') : 'Outliers: –';
+
+                    if (toggleOutliers.checked){
+                        const rows = document.querySelectorAll('#dailyTableEl tbody tr');
+                        rows.forEach(r=> r.classList.remove('table-danger'));
+                        const startIndex = dailyLabels.indexOf(L[0]);
+                        outIdx.forEach(i=>{ const row = rows[startIndex + i]; if (row) row.classList.add('table-danger'); });
+                    } else {
+                        document.querySelectorAll('#dailyTableEl tbody tr').forEach(r=> r.classList.remove('table-danger'));
+                    }
+                }
+
+                const data = { labels: L.map(s=> s.slice(5)), datasets: ds };
+                const options = {
                     responsive:true, maintainAspectRatio:false,
                     plugins:{ tooltip:{ callbacks:{ label:(ctx)=> `${ctx.dataset.label}: ${fmtTHB.format(ctx.parsed.y)}` } } },
                     scales:{ y:{ beginAtZero:true, ticks:{ callback:v=> fmtTHB.format(v) } } }
+                };
+
+                if (dailyChart) dailyChart.destroy();
+                dailyChart = new Chart(ctxDaily, { type:'bar', data, options });
+
+                // Quick-stat cards
+                buildQuickInsights(V);
+            }
+
+            function renderCategory(){
+                if (!ctxCat || !categoryLabels.length) return;
+                if (categoryChart) categoryChart.destroy();
+                categoryChart = new Chart(ctxCat, {
+                    type:'bar',
+                    data:{ labels: categoryLabels, datasets:[{ label:'Total (THB)', data: categoryExpenses, backgroundColor: tealGrad(ctxCat), borderColor:'#66BFBF', borderWidth:1, yAxisID:'y' }] },
+                    options:{
+                        responsive:true, maintainAspectRatio:false,
+                        plugins:{ tooltip:{ callbacks:{ label:(ctx)=> fmtTHB.format(ctx.parsed.y) } } },
+                        scales:{ y:{ beginAtZero:true, ticks:{ callback:v=> fmtTHB.format(v) } } }
+                    }
+                });
+            }
+
+            function renderMonthly(){
+                if (!ctxMonthly || !monthlyLabels.length) return;
+
+                if (monthlyTotals.length>=2){
+                    const last = monthlyTotals[monthlyTotals.length-1]||0;
+                    const prev = monthlyTotals[monthlyTotals.length-2]||1;
+                    const mom = ((last-prev)/(prev||1))*100;
+                    document.getElementById('momDelta').textContent = `MoM: ${pct(mom)}`;
                 }
+
+                if (categoryLabels.length){
+                    let maxI=0; for (let i=1;i<categoryExpenses.length;i++) if (+categoryExpenses[i]>(+categoryExpenses[maxI]||0)) maxI=i;
+                    document.getElementById('topCategory').textContent = `Top category: ${categoryLabels[maxI]||'–'}`;
+                }
+
+                if (monthlyChart) monthlyChart.destroy();
+                monthlyChart = new Chart(ctxMonthly, {
+                    type:'bar',
+                    data:{
+                        labels: monthlyLabels,
+                        datasets:[
+                            { label:'Total (THB)', type:'bar', data: monthlyTotals, backgroundColor: grayGrad(ctxMonthly), borderColor:'rgba(40,40,40,1)', borderWidth:1, yAxisID:'y' },
+                            { label:'Average (THB)', type:'line', data: monthlyAverages, backgroundColor:'rgba(102,191,191,0.15)', borderColor:'#66BFBF', borderWidth:2, tension:.2, yAxisID:'y' }
+                        ]
+                    },
+                    options:{
+                        responsive:true, maintainAspectRatio:false,
+                        plugins:{ tooltip:{ callbacks:{ label:(ctx)=> `${ctx.dataset.label}: ${fmtTHB.format(ctx.parsed.y)}` } } },
+                        scales:{ y:{ beginAtZero:true, ticks:{ callback:v=> fmtTHB.format(v) } } }
+                    }
+                });
+            }
+
+            /* ===== Daily by Category (bars + avg horizontal line) ===== */
+            const ctxDailyCat = document.getElementById('dailyByCategoryChart')?.getContext('2d');
+
+            function renderDailyByCategory(labelsISO, totals) {
+                if (!ctxDailyCat) return;
+
+                const avg = mean(totals) || 0;
+                const avgLine = labelsISO.map(()=> avg);
+
+                const data = {
+                    labels: labelsISO.map(s => s.slice(5)), // MM-dd
+                    datasets: [
+                        {
+                            label: 'Total (THB)',
+                            data: totals,
+                            type: 'bar',
+                            yAxisID: 'y',
+                            backgroundColor: (function () {
+                                const g = ctxDailyCat.createLinearGradient(0,0,0,300);
+                                g.addColorStop(0,'rgba(60,60,60,1)');
+                                g.addColorStop(1,'rgba(60,60,60,0.2)');
+                                return g;
+                            })(),
+                            borderColor: 'rgba(40,40,40,1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Average',
+                            data: avgLine,
+                            type: 'line',
+                            yAxisID: 'y',
+                            backgroundColor: 'rgba(102,191,191,0.15)',
+                            borderColor: '#66BFBF',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0
+                        }
+                    ]
+                };
+
+                const options = {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: { callbacks: { label: (ctx)=> `${ctx.dataset.label}: ${fmtTHB.format(ctx.parsed.y)}` } },
+                        legend: { labels: { usePointStyle: true } }
+                    },
+                    scales: { y: { beginAtZero: true, ticks: { callback: v => fmtTHB.format(v) } } }
+                };
+
+                if (dailyByCategoryChart) dailyByCategoryChart.destroy();
+                dailyByCategoryChart = new Chart(ctxDailyCat, { type:'bar', data, options });
+
+                // Fill the table
+                const tbody = document.querySelector('#dailyByCategoryTableEl tbody');
+                if (tbody){
+                    tbody.innerHTML = '';
+                    labelsISO.forEach((d, i) => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `<td>${d}</td><td>${fmtTHB.format(+totals[i] || 0)}</td>`;
+                        tbody.appendChild(tr);
+                    });
+                }
+            }
+
+            function yyyymmdd(d){ const m = String(d.getMonth()+1).padStart(2,'0'); const day=String(d.getDate()).padStart(2,'0'); return `${d.getFullYear()}-${m}-${day}`; }
+            function computeRangeForCat(){
+                const today = new Date();
+                if (document.getElementById('cat-range-7d')?.checked){
+                    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()-6);
+                    return { from: yyyymmdd(start), to: yyyymmdd(today) };
+                }
+                if (document.getElementById('cat-range-ytd')?.checked){
+                    const start = new Date(today.getFullYear(), 0, 1);
+                    return { from: yyyymmdd(start), to: yyyymmdd(today) };
+                }
+                // default: this month
+                const start = new Date(today.getFullYear(), today.getMonth(), 1);
+                return { from: yyyymmdd(start), to: yyyymmdd(today) };
+            }
+
+            async function loadDailyByCategory(categoryName) {
+                if (!categoryName) return renderDailyByCategory([],[]);
+                const r = computeRangeForCat();
+                const url = `/Analysis?handler=DailyByCategory&category=${encodeURIComponent(categoryName)}&from=${encodeURIComponent(r.from)}&to=${encodeURIComponent(r.to)}`;
+                try {
+                    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const json = await res.json(); // { labels: ["yyyy-MM-dd"], totals: [number] }
+                    if (Array.isArray(json.labels) && Array.isArray(json.totals)) {
+                        renderDailyByCategory(json.labels, json.totals.map(Number));
+                    } else {
+                        renderDailyByCategory([], []);
+                    }
+                } catch (e) {
+                    console.warn('DailyByCategory fetch failed:', e);
+                    renderDailyByCategory([], []);
+                }
+            }
+
+            document.getElementById('dailyCatRefresh')?.addEventListener('click', ()=>{
+                const sel = document.getElementById('dailyCatSelect');
+                if (!sel || !sel.value) return;
+                loadDailyByCategory(sel.value);
+            });
+
+            (function autoLoadFirstCategory(){
+                const sel = document.getElementById('dailyCatSelect');
+                if (sel && sel.options.length > 0) {
+                    const firstReal = sel.options[0].disabled ? 1 : 0;
+                    if (sel.options[firstReal]) {
+                        sel.selectedIndex = firstReal;
+                        loadDailyByCategory(sel.value);
+                    }
+                }
+            })();
+
+            /* ===== Export buttons ===== */
+            document.getElementById('exportDaily')?.addEventListener('click', ()=>{
+                const rows = [...document.querySelectorAll('#dailyTableEl tbody tr')].map(tr=>{
+                    const tds = tr.querySelectorAll('td');
+                    return tds.length ? [tds[0].innerText, tds[1].innerText, tds[2].innerText] : null;
+                }).filter(Boolean);
+                const head = ['Date','Total (THB)','Average (THB)'].join(',');
+                const body = rows.map(r=> r.map(s=> `"${s.replace(/"/g,'""')}"`).join(',')).join('\n');
+                const csv = head + '\n' + body;
+                const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'}); const url = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href=url; a.download='daily_expenses.csv'; a.click(); URL.revokeObjectURL(url);
+            });
+            document.getElementById('exportMonthly')?.addEventListener('click', ()=>{
+                const rows = [...document.querySelectorAll('#monthlyTableEl tbody tr')].map(tr=>{
+                    const tds = tr.querySelectorAll('td');
+                    return tds.length ? [tds[0].innerText, tds[1].innerText, tds[2].innerText] : null;
+                }).filter(Boolean);
+                const head = ['Month','Total (THB)','Average (THB)'].join(',');
+                const body = rows.map(r=> r.map(s=> `"${s.replace(/"/g,'""')}"`).join(',')).join('\n');
+                const csv = head + '\n' + body;
+                const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'}); const url = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href=url; a.download='monthly_expenses.csv'; a.click(); URL.revokeObjectURL(url);
+            });
+
+            /* ===== Quick Insight builder ===== */
+            function buildQuickInsights(V){
+                if (!Array.isArray(V) || V.length === 0) { document.getElementById('insightRow').style.display='none'; return; }
+                document.getElementById('insightRow').style.display='';
+
+                const p50 = quantile(V, 0.5);
+                const p90 = quantile(V, 0.9);
+                const c   = std(V) / (mean(V) || 1);
+                const {m} = linReg(V); // slope per day
+
+                // weekday vs weekend
+                const wd = {weekday:[], weekend:[]};
+                dailyLabels.slice(-V.length).forEach((d,i)=>{
+                    const dt = new Date(d); const day = dt.getDay(); // 0 Sun ... 6 Sat
+                    ((day===0 || day===6) ? wd.weekend : wd.weekday).push(V[i]);
+                });
+                const wkAvg = mean(wd.weekday), weAvg = mean(wd.weekend);
+                const diff = (weAvg - wkAvg);
+
+                // category concentration: top-3 share (this month)
+                let topShare = 0;
+                if (Array.isArray(categoryExpenses) && categoryExpenses.length) {
+                    const total = categoryExpenses.reduce((a,b)=> a + (+b||0), 0) || 1;
+                    const sorted = [...categoryExpenses].map(Number).sort((a,b)=> b-a);
+                    topShare = (sorted.slice(0,3).reduce((a,b)=> a+b, 0) / total) * 100;
+                }
+
+                // set UI
+                document.getElementById('insP50').textContent = fmtTHB.format(p50);
+                document.getElementById('insP90').textContent = fmtTHB.format(p90);
+                document.getElementById('insCov').textContent = (c*100).toFixed(1) + '%';
+                document.getElementById('insTrend').textContent = `${m>=0?'+':''}${m.toFixed(2)} / day`;
+                document.getElementById('insWeekend').textContent = `${diff>=0?'+':''}${fmtTHB.format(diff)} (weekend vs weekday)`;
+                document.getElementById('insTopShare').textContent = topShare ? topShare.toFixed(1) + '%' : '–';
+
+                document.getElementById('copyInsights')?.addEventListener('click', ()=>{
+                    const text = [
+                        `Median: ${fmtTHB.format(p50)}`,
+                        `P90: ${fmtTHB.format(p90)}`,
+                        `CoV: ${(c*100).toFixed(1)}%`,
+                        `Trend slope: ${m>=0?'+':''}${m.toFixed(2)} THB/day`,
+                        `Weekend vs Weekday: ${diff>=0?'+':''}${fmtTHB.format(diff)}`,
+                        `Top-3 category share: ${topShare ? topShare.toFixed(1)+'%' : '–'}`
+                    ].join('\n');
+                    navigator.clipboard?.writeText(text);
+                });
+            }
+
+            /* ===== Day-of-week Pattern ===== */
+            function renderDOW(){
+                if (!ctxDOW || !dailyLabels.length) return;
+                const vals = dailyTotals.map(Number);
+                const byDay = [[],[],[],[],[],[],[]]; // Sun..Sat
+                dailyLabels.forEach((d,i)=> byDay[new Date(d).getDay()].push(vals[i]));
+                const avgBy = byDay.map(a=> mean(a)||0);
+                const labels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+                if (dowChart) dowChart.destroy();
+                dowChart = new Chart(ctxDOW, {
+                    type:'bar',
+                    data:{ labels, datasets:[{ label:'Avg (THB)', data: avgBy, backgroundColor: grayGrad(ctxDOW), borderColor:'rgba(40,40,40,1)', borderWidth:1 }] },
+                    options:{
+                        responsive:true, maintainAspectRatio:false,
+                        plugins:{ tooltip:{ callbacks:{ label:(c)=> fmtTHB.format(c.parsed.y) } } },
+                        scales:{ y:{ beginAtZero:true, ticks:{ callback:v=> fmtTHB.format(v) } } }
+                    }
+                });
+
+                const maxI = avgBy.reduce((m,_,i)=> avgBy[i]>avgBy[m]?i:m, 0);
+                const minI = avgBy.reduce((m,_,i)=> avgBy[i]<avgBy[m]?i:m, 0);
+                document.getElementById('dowHint').textContent = `Highest: ${labels[maxI]} (${fmtTHB.format(avgBy[maxI])}) • Lowest: ${labels[minI]} (${fmtTHB.format(avgBy[minI])})`;
+            }
+
+            /* ===== Cumulative Spend ===== */
+    function renderCum(){
+        if (!ctxCum || !dailyLabels.length) return;
+
+        const L = dailyLabels.slice();
+        const V = dailyTotals.map(Number);
+
+        // ✅ cumulative without self-reference
+        let acc = 0;
+        const cum = V.map(v => (acc += (v || 0)));
+
+        // Pace line: average-per-day projection
+        const avgPerDay = mean(V) || 0;
+        const pace = L.map((_, i) => avgPerDay * (i + 1));
+
+        // Optional budget (from localStorage)
+        const budget = getBudget();
+        const budgetSeries = budget ? L.map(() => budget) : null;
+
+        if (cumChart) cumChart.destroy();
+
+        const datasets = [
+            {
+                label: 'Cumulative',
+                data: cum,
+                type: 'line',
+                borderColor: '#66BFBF',
+                backgroundColor: 'rgba(102,191,191,0.12)',
+                borderWidth: 2,
+                tension: .2,
+                pointRadius: 0
+            },
+            {
+                label: 'Pace',
+                data: pace,
+                type: 'line',
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13,110,253,0.08)',
+                borderWidth: 2,
+                tension: .2,
+                pointRadius: 0
+            }
+        ];
+
+        if (budgetSeries) {
+            datasets.push({
+                label: 'Budget',
+                data: budgetSeries,
+                type: 'line',
+                borderColor: 'rgba(220,53,69,.85)',
+                backgroundColor: 'rgba(220,53,69,.08)',
+                borderWidth: 2,
+                pointRadius: 0,
+                tension: 0
             });
         }
 
-        /* ===== Daily by Category (bars + avg horizontal line) ===== */
-        const ctxDailyCat = document.getElementById('dailyByCategoryChart')?.getContext('2d');
-        let dailyByCategoryChart;
-
-        function renderDailyByCategory(labelsISO, totals) {
-            if (!ctxDailyCat) return;
-
-            const avg = mean(totals) || 0;
-            const avgLine = labelsISO.map(()=> avg);
-
-            const data = {
-                labels: labelsISO.map(s => s.slice(5)), // MM-dd
-                datasets: [
-                    {
-                        label: 'Total (THB)',
-                        data: totals,
-                        type: 'bar',
-                        yAxisID: 'y',
-                        backgroundColor: (function () {
-                            const g = ctxDailyCat.createLinearGradient(0,0,0,300);
-                            g.addColorStop(0,'rgba(60,60,60,1)');
-                            g.addColorStop(1,'rgba(60,60,60,0.2)');
-                            return g;
-                        })(),
-                        borderColor: 'rgba(40,40,40,1)',
-                        borderWidth: 1
-                    },
-                    {
-                        label: 'Average',
-                        data: avgLine,
-                        type: 'line',
-                        yAxisID: 'y',
-                        backgroundColor: 'rgba(102,191,191,0.15)',
-                        borderColor: '#66BFBF',
-                        borderWidth: 2,
-                        pointRadius: 0,
-                        tension: 0
-                    }
-                ]
-            };
-
-            const options = {
-                responsive: true, maintainAspectRatio: false,
+        cumChart = new Chart(ctxCum, {
+            type: 'line',
+            data: { labels: L.map(s => s.slice(5)), datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
                 plugins: {
-                    tooltip: { callbacks: { label: (ctx)=> `${ctx.dataset.label}: ${fmtTHB.format(ctx.parsed.y)}` } },
-                    legend: { labels: { usePointStyle: true } }
+                    tooltip: {
+                        callbacks: {
+                            label: (c) => `${c.dataset.label}: ${fmtTHB.format(c.parsed.y)}`
+                        }
+                    }
                 },
-                scales: { y: { beginAtZero: true, ticks: { callback: v => fmtTHB.format(v) } } }
-            };
-
-            if (dailyByCategoryChart) dailyByCategoryChart.destroy();
-            dailyByCategoryChart = new Chart(ctxDailyCat, { type:'bar', data, options });
-
-            // Fill the table
-            const tbody = document.querySelector('#dailyByCategoryTableEl tbody');
-            if (tbody){
-                tbody.innerHTML = '';
-                labelsISO.forEach((d, i) => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `<td>${d}</td><td>${fmtTHB.format(+totals[i] || 0)}</td>`;
-                    tbody.appendChild(tr);
-                });
-            }
-        }
-
-        function yyyymmdd(d){ const m = String(d.getMonth()+1).padStart(2,'0'); const day=String(d.getDate()).padStart(2,'0'); return `${d.getFullYear()}-${m}-${day}`; }
-        function computeRangeForCat(){
-            const today = new Date();
-            if (document.getElementById('cat-range-7d')?.checked){
-                const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()-6);
-                return { from: yyyymmdd(start), to: yyyymmdd(today) };
-            }
-            if (document.getElementById('cat-range-ytd')?.checked){
-                const start = new Date(today.getFullYear(), 0, 1);
-                return { from: yyyymmdd(start), to: yyyymmdd(today) };
-            }
-            // default: this month
-            const start = new Date(today.getFullYear(), today.getMonth(), 1);
-            return { from: yyyymmdd(start), to: yyyymmdd(today) };
-        }
-
-        async function loadDailyByCategory(categoryName) {
-            if (!categoryName) return renderDailyByCategory([],[]);
-            const r = computeRangeForCat();
-            const url = `/Analysis?handler=DailyByCategory&category=${encodeURIComponent(categoryName)}&from=${encodeURIComponent(r.from)}&to=${encodeURIComponent(r.to)}`;
-            try {
-                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const json = await res.json(); // { labels: ["yyyy-MM-dd"], totals: [number] }
-                if (Array.isArray(json.labels) && Array.isArray(json.totals)) {
-                    renderDailyByCategory(json.labels, json.totals.map(Number));
-                } else {
-                    renderDailyByCategory([], []);
-                }
-            } catch (e) {
-                console.warn('DailyByCategory fetch failed:', e);
-                renderDailyByCategory([], []);
-            }
-        }
-
-        document.getElementById('dailyCatRefresh')?.addEventListener('click', ()=>{
-            const sel = document.getElementById('dailyCatSelect');
-            if (!sel || !sel.value) return;
-            loadDailyByCategory(sel.value);
-        });
-
-        /* Auto-load first category when available */
-        (function autoLoadFirstCategory(){
-            const sel = document.getElementById('dailyCatSelect');
-            if (sel && sel.options.length > 0) {
-                const firstReal = sel.options[0].disabled ? 1 : 0;
-                if (sel.options[firstReal]) {
-                    sel.selectedIndex = firstReal;
-                    loadDailyByCategory(sel.value);
+                scales: {
+                    y: { beginAtZero: true, ticks: { callback: v => fmtTHB.format(v) } }
                 }
             }
-        })();
-
-        /* ===== Export buttons ===== */
-        document.getElementById('exportDaily')?.addEventListener('click', ()=>{
-            const rows = [...document.querySelectorAll('#dailyTableEl tbody tr')].map(tr=>{
-                const tds = tr.querySelectorAll('td');
-                return tds.length ? [tds[0].innerText, tds[1].innerText, tds[2].innerText] : null;
-            }).filter(Boolean);
-            const head = ['Date','Total (THB)','Average (THB)'].join(',');
-            const body = rows.map(r=> r.map(s=> `"${s.replace(/"/g,'""')}"`).join(',')).join('\n');
-            const csv = head + '\n' + body;
-            const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href=url; a.download='daily_expenses.csv'; a.click(); URL.revokeObjectURL(url);
-        });
-        document.getElementById('exportMonthly')?.addEventListener('click', ()=>{
-            const rows = [...document.querySelectorAll('#monthlyTableEl tbody tr')].map(tr=>{
-                const tds = tr.querySelectorAll('td');
-                return tds.length ? [tds[0].innerText, tds[1].innerText, tds[2].innerText] : null;
-            }).filter(Boolean);
-            const head = ['Month','Total (THB)','Average (THB)'].join(',');
-            const body = rows.map(r=> r.map(s=> `"${s.replace(/"/g,'""')}"`).join(',')).join('\n');
-            const csv = head + '\n' + body;
-            const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href=url; a.download='monthly_expenses.csv'; a.click(); URL.revokeObjectURL(url);
         });
 
-        /* ===== Initial render ===== */
-        function renderAll(){ renderDaily(); renderCategory(); renderMonthly(); }
-        renderAll();
-    </script>
+        const last = cum[cum.length - 1] || 0;
+        const info = budget
+            ? `Cumulative: ${fmtTHB.format(last)} • Budget: ${fmtTHB.format(budget)}`
+            : `Cumulative: ${fmtTHB.format(last)} • Pace via average`;
+        document.getElementById('cumHint').textContent = info;
+    }
+
+
+            /* ===== Budget tracker ===== */
+            const budgetKey = 'emx-budget';
+            const budgetInput = document.getElementById('budgetInput');
+            const budgetBar = document.getElementById('budgetBar');
+            const paceLine = document.getElementById('paceLine');
+            const budgetLine = document.getElementById('budgetLine');
+            const budgetLeft = document.getElementById('budgetLeft');
+            const budgetForecast = document.getElementById('budgetForecast');
+
+            function getBudget(){ const v = localStorage.getItem(budgetKey); return v ? parseFloat(v) : 0; }
+            function saveBudget(v){ localStorage.setItem(budgetKey, String(v||0)); }
+
+            function daysInMonth(d){ return new Date(d.getFullYear(), d.getMonth()+1, 0).getDate(); }
+
+            function renderBudget(){
+                const b = getBudget();
+                if (budgetInput) budgetInput.value = b ? b : '';
+                const today = new Date(dailyLabels[dailyLabels.length-1] || new Date());
+                const dim = daysInMonth(today);
+                const day = today.getDate();
+
+                const spent = Number(monthSpent) || sum(dailyTotals.map(Number));
+                const spentPct = b ? Math.min(100, (spent/b)*100) : 0;
+
+                budgetBar.style.width = `${spentPct}%`;
+                budgetLeft.textContent = b ? `Spent: ${fmtTHB.format(spent)} (${spentPct.toFixed(1)}%)` : 'Set a budget to begin.';
+
+                // Forecast EOM
+                const avgPerDay = mean(dailyTotals.map(Number)) || 0;
+                const forecast = avgPerDay * dim; // naive average projection
+                budgetForecast.textContent = b ? `Forecast: ${fmtTHB.format(forecast)} • ${(forecast <= b) ? 'On track' : 'Over budget'}` : '';
+
+                // Show markers
+                const containerWidth = document.querySelector('.prog').clientWidth;
+                const pacePct = Math.min(100, (day/dim)*100); // day-based pace checkpoint
+                paceLine.style.left = `calc(${pacePct}% - 1px)`; paceLine.style.display = 'block';
+                if (b){ budgetLine.style.left = 'calc(100% - 1px)'; budgetLine.style.display = 'block'; } else { budgetLine.style.display='none'; }
+            }
+
+            document.getElementById('saveBudget')?.addEventListener('click', ()=>{
+                const v = parseFloat(budgetInput.value||'0'); if (isNaN(v) || v<=0) return;
+                saveBudget(v); renderBudget(); renderCum();
+            });
+            document.getElementById('clearBudget')?.addEventListener('click', ()=>{
+                localStorage.removeItem(budgetKey); renderBudget(); renderCum();
+            });
+
+            /* ===== Initial render ===== */
+            function renderAll(){ renderDaily(); renderCategory(); renderMonthly(); renderDOW(); renderCum(); renderBudget(); }
+            renderAll();
+        </script>
 }
