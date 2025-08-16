@@ -1,0 +1,78 @@
+﻿body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(to right, #8360c3, #2ebf91);
+    color: #333;
+}
+
+.sparkling-navbar, .sparkling-footer {
+    background: rgba(0,0,0,0.2);
+    backdrop-filter: blur(10px);
+}
+
+.sparkling-container {
+    padding: 40px 0;
+}
+
+.sparkling-card {
+    background: white;
+    border-radius: 15px;
+    padding: 2rem;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    max-width: 400px;
+    margin: auto;
+}
+
+.sparkling-input-group {
+    margin-bottom: 1rem;
+}
+
+    .sparkling-input-group input {
+        width: 100%;
+        padding: 0.75rem;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+        transition: border 0.3s;
+    }
+
+        .sparkling-input-group input:focus {
+            border-color: #8360c3;
+            box-shadow: 0 0 5px rgba(131,96,195,0.5);
+            outline: none;
+        }
+
+.sparkling-btn {
+    background: linear-gradient(to right, #8360c3, #2ebf91);
+    color: white;
+    border: none;
+    padding: 0.8rem;
+    width: 100%;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+    .sparkling-btn:hover {
+        transform: translateY(-3px);
+    }
+
+.sparkling-alert, .sparkling-alert-warning {
+    background: #ffefd5;
+    padding: 0.8rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+.sparkling-title {
+    margin-bottom: 1.5rem;
+}
+
+.sparkling-register-link {
+    margin-top: 1rem;
+    text-align: center;
+}
+
+    .sparkling-register-link a {
+        color: #8360c3;
+        font-weight: bold;
+    }

@@ -1,0 +1,239 @@
+/* General styles */
+body {
+    background-color: #111;
+    color: #fff;
+    font-family: 'Poppins', sans-serif;
+}
+
+/* Form Inputs */
+.form-control, .form-select {
+    background-color: #222;
+    border: none;
+    color: #fff;
+    border-radius: 8px;
+    transition: background-color 0.2s ease-in-out;
+}
+
+    .form-control:focus, .form-select:focus {
+        background-color: #333;
+        box-shadow: none;
+        outline: none;
+    }
+
+/* Buttons */
+.btn-primary {
+    background-color: #17bebb;
+    border: none;
+    border-radius: 50px;
+    color: #fff;
+    transition: background-color 0.3s ease-in-out, transform 0.2s;
+}
+
+    .btn-primary:hover {
+        background-color: #129b9a;
+        transform: translateY(-2px);
+    }
+
+.btn-secondary {
+    background-color: #444;
+    border: none;
+    border-radius: 50px;
+    color: #fff;
+}
+
+    .btn-secondary:hover {
+        background-color: #555;
+    }
+
+.btn-outline-light {
+    color: #17bebb;
+    border-color: #17bebb;
+}
+
+    .btn-outline-light:hover {
+        background-color: #17bebb;
+        color: #fff;
+    }
+
+/* Cards */
+.card {
+    background-color: #181818;
+    border-radius: 12px;
+    border: none;
+}
+
+.card-title {
+    font-weight: bold;
+}
+
+/* Login Page Specific Styles */
+.login-wrapper {
+    height: 100vh;
+}
+
+.login-bg {
+    background-image: url('../images/login-bg.jpg');
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+
+    .login-bg::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+    }
+
+    .login-bg div {
+        position: relative;
+        z-index: 1;
+    }
+
+.login-form {
+    max-width: 450px;
+}
+
+.brand-title {
+    color: #fff;
+    font-weight: bold;
+    position: relative;
+}
+
+    .brand-title::before,
+    .brand-title::after {
+        content: '';
+        height: 3px;
+        width: 20px;
+        background-color: #17bebb;
+        display: inline-block;
+        vertical-align: middle;
+    }
+
+    .brand-title::before {
+        margin-right: 5px;
+    }
+
+    .brand-title::after {
+        margin-left: 5px;
+    }
+
+.forgot-password {
+    color: #999;
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+    .forgot-password:hover {
+        color: #17bebb;
+    }
+
+/* Social Login Buttons */
+.social-login span {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.social-login .btn-outline-light {
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Links */
+a {
+    color: #17bebb;
+    text-decoration: none;
+}
+
+    a:hover {
+        text-decoration: underline;
+    }
+
+/* Modals */
+.modal-content {
+    background-color: #181818;
+    color: #fff;
+    border-radius: 12px;
+}
+
+.modal-header,
+.modal-footer {
+    border: none;
+}
+
+/* Alerts */
+.alert-secondary {
+    background-color: #333;
+    color: #ccc;
+    border: none;
+}
+
+/* Utility Classes */
+.rounded-pill {
+    border-radius: 50px !important;
+}
+
+.shadow-sm {
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3) !important;
+}
+
+.modal-content {
+    background-color: #181818;
+    color: #fff;
+    border-radius: 12px;
+}
+
+.btn-close-white {
+    filter: invert(1);
+}
+
+.modal-header, .modal-footer {
+    border: none;
+}
+
+.card-footer {
+    background-color: transparent;
+}
+
+.flat-modal {
+    background-color: #ffffff;
+    color: #333;
+    border-radius: 0; /* Flat style: remove border-radius */
+    border: none;
+    box-shadow: 0 8px 12px rgba(0, 0, 0, 0.1);
+}
+
+    .flat-modal .modal-header,
+    .flat-modal .modal-footer {
+        border-bottom: none;
+        border-top: none;
+        padding: 20px 30px;
+        background-color: #f8f9fa;
+    }
+
+    .flat-modal .modal-body {
+        padding: 30px;
+    }
+
+    .flat-modal .form-control,
+    .flat-modal .form-select {
+        border-radius: 0;
+        border: 1px solid #ced4da;
+    }
+
+    .flat-modal .btn {
+        border-radius: 0;
+        padding: 8px 20px;
+        font-weight: 600;
+    }
+
+
+
+.flat-modal .modal-title i {
+    margin-right: 8px;
+}

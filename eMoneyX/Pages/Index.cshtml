@@ -1,0 +1,196 @@
+﻿@page
+@model eMoneyX.Pages.IndexModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Login";
+}
+
+<style>
+    :root {
+        --teal: #66BFBF;
+        --ink: #111;
+        --muted: #6c757d;
+        --line: #e9ecef;
+    }
+
+    /* Remove fixed-top offset on login (layout adds padding-top) */
+    .login-wrapper {
+        margin-top: calc(-1 * var(--nav-height, 56px));
+        min-height: 100vh;
+    }
+
+    /* Hero panel: pure gradients only (no images) */
+    .login-bg {
+        position: relative;
+        background:
+            radial-gradient(ellipse at 15% 20%, rgba(102,191,191,.25), transparent 45%),
+            linear-gradient(135deg, #0f172a 0%, #1f2937 60%, #111827 100%);
+        color: #fff;
+    }
+
+    .brand-title { font-weight: 900; letter-spacing: .5px; color: var(--teal); }
+    .login-form { max-width: 440px; width: 100%; }
+
+    .card-flat { border: 1px solid var(--line); border-radius: 0; background: #fff; }
+    .btn, .form-control { border-radius: 0; }
+
+    .btn-teal { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .btn-teal:hover { filter: brightness(.93); color: #fff; }
+
+    .btn-outline-teal { border: 1px solid var(--teal); color: var(--teal); background: transparent; }
+    .btn-outline-teal:hover { background: var(--teal); color: #fff; }
+
+    .muted { color: var(--muted); }
+    .input-group .btn { border-color: #ced4da; }
+
+    .forgot-password { font-size: .9rem; color: var(--muted); text-decoration: none; }
+    .forgot-password:hover { text-decoration: underline; }
+
+    .social-login .btn { min-width: 42px; }
+    .form-hint { font-size: .875rem; color: var(--muted); }
+
+    /* Button loading state */
+    .is-loading { position: relative; pointer-events: none; opacity: .85; }
+    .is-loading::after {
+        content: '';
+        position: absolute; right: 12px; top: 50%;
+        width: 16px; height: 16px; margin-top: -8px;
+        border-radius: 50%;
+        border: 2px solid #fff; border-top-color: transparent;
+        animation: spin .6s linear infinite;
+    }
+
+    @@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<div class="login-wrapper d-flex align-items-stretch">
+    <div class="container-fluid">
+        <div class="row min-vh-100">
+            <!-- Left: Hero (no images) -->
+            <div class="col-md-6 login-bg d-none d-md-flex align-items-center">
+                <div class="p-5 w-100">
+                    <h1 class="fw-bold mb-3">Welcome back.</h1>
+                    <p class="mb-0">Sign in to track spending, spot trends, and keep your money moving the way you want.</p>
+                </div>
+            </div>
+
+            <!-- Right: Form -->
+            <div class="col-md-6 col-sm-12 d-flex flex-column justify-content-center align-items-center py-5">
+                <div class="login-form">
+                    <h2 class="brand-title mb-3">eMoneyX</h2>
+                    <p class="muted mb-4">Sign in to your account</p>
+
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            @TempData["ErrorMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+                    <form method="post" asp-page-handler="SignIn" class="card-flat p-4" novalidate>
+                        @* Antiforgery token is emitted automatically for Razor Pages POST forms *@
+
+                        <div class="mb-3">
+                            <label class="form-label" for="UsernameInput">Username</label>
+                            <input asp-for="Username"
+                                   id="UsernameInput"
+                                   type="text"
+                                   class="form-control"
+                                   placeholder="you@example.com or username"
+                                   autocomplete="username"
+                                   autofocus
+                                   required />
+                            <span asp-validation-for="Username" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="PasswordInput">Password</label>
+                            <div class="input-group">
+                                <input asp-for="Password"
+                                       id="PasswordInput"
+                                       type="password"
+                                       class="form-control"
+                                       placeholder="Your password"
+                                       autocomplete="current-password"
+                                       required />
+                                <button class="btn btn-outline-secondary" type="button" id="togglePwd" aria-label="Show password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                            <div class="form-hint mt-1">Use 8+ characters with a mix of letters and numbers.</div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="RememberMe" name="RememberMe" />
+                                <label class="form-check-label" for="RememberMe">Remember me</label>
+                            </div>
+                            <a href="#" class="forgot-password">Forgot your password?</a>
+                        </div>
+
+                        <div class="d-grid">
+                            <button id="signinBtn" type="submit" class="btn btn-teal btn-lg" disabled>
+                                SIGN IN
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="social-login text-center mt-4">
+                        <span class="muted">or continue with</span>
+                        <div class="mt-2">
+                            <a href="#" class="btn btn-outline-teal btn-sm mx-1" aria-label="Continue with Facebook"><i class="bi bi-facebook"></i></a>
+                            <a href="#" class="btn btn-outline-teal btn-sm mx-1" aria-label="Continue with Google"><i class="bi bi-google"></i></a>
+                            <a href="#" class="btn btn-outline-teal btn-sm mx-1" aria-label="Continue with LinkedIn"><i class="bi bi-linkedin"></i></a>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <small class="muted">
+                            Don’t have an account?
+                            <a asp-page="/SignUp">Sign up</a>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function(){
+    const user = document.getElementById('UsernameInput');
+    const pass = document.getElementById('PasswordInput');
+    const btn  = document.getElementById('signinBtn');
+    const tog  = document.getElementById('togglePwd');
+
+    function check() {
+        const ok = (user.value || '').trim().length > 0 && (pass.value || '').trim().length > 0;
+        btn.disabled = !ok;
+    }
+
+    user.addEventListener('input', check);
+    pass.addEventListener('input', check);
+    check();
+
+    tog?.addEventListener('click', function(){
+        const isPwd = pass.type === 'password';
+        pass.type = isPwd ? 'text' : 'password';
+        this.setAttribute('aria-label', isPwd ? 'Hide password' : 'Show password');
+        this.innerHTML = isPwd ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+        pass.focus();
+    });
+
+    // Submit loading state
+    const form = document.querySelector('form[asp-page-handler="SignIn"]') || document.querySelector('form');
+    form?.addEventListener('submit', function(){
+        btn.classList.add('is-loading');
+        btn.disabled = true;
+    });
+})();
+</script>
+}

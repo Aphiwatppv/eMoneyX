@@ -1,0 +1,213 @@
+﻿{
+  "Scenario": "Forecasting",
+  "DataSource": {
+    "Type": "SQL",
+    "Version": 1,
+    "ColumnProperties": [
+      {
+        "ColumnName": "ExpenseId",
+        "ColumnPurpose": "Feature",
+        "ColumnDataFormat": "Single",
+        "IsCategorical": false,
+        "Type": "Column",
+        "Version": 5
+      },
+      {
+        "ColumnName": "IdUser",
+        "ColumnPurpose": "Feature",
+        "ColumnDataFormat": "Single",
+        "IsCategorical": false,
+        "Type": "Column",
+        "Version": 5
+      },
+      {
+        "ColumnName": "CategoryId",
+        "ColumnPurpose": "Feature",
+        "ColumnDataFormat": "Single",
+        "IsCategorical": false,
+        "Type": "Column",
+        "Version": 5
+      },
+      {
+        "ColumnName": "CurrencyId",
+        "ColumnPurpose": "Feature",
+        "ColumnDataFormat": "Single",
+        "IsCategorical": false,
+        "Type": "Column",
+        "Version": 5
+      },
+      {
+        "ColumnName": "ExpenseDate",
+        "ColumnPurpose": "Feature",
+        "ColumnDataFormat": "DateTime",
+        "IsCategorical": false,
+        "Type": "Column",
+        "Version": 5
+      },
+      {
+        "ColumnName": "Amount",
+        "ColumnPurpose": "Feature",
+        "ColumnDataFormat": "Single",
+        "IsCategorical": false,
+        "Type": "Column",
+        "Version": 5
+      },
+      {
+        "ColumnName": "Description",
+        "ColumnPurpose": "Feature",
+        "ColumnDataFormat": "String",
+        "IsCategorical": false,
+        "Type": "Column",
+        "Version": 5
+      },
+      {
+        "ColumnName": "CreateDate",
+        "ColumnPurpose": "Feature",
+        "ColumnDataFormat": "DateTime",
+        "IsCategorical": false,
+        "Type": "Column",
+        "Version": 5
+      }
+    ],
+    "ConnectionString": "Data Source=APHIWAT;Initial Catalog=eMoneyXDB;Integrated Security=True;Encrypt=False",
+    "CommandString": "SELECT CAST([ExpenseId] as REAL), CAST([IdUser] as REAL), CAST([CategoryId] as REAL), CAST([CurrencyId] as REAL), [ExpenseDate], CAST([Amount] as REAL), CAST([Description] as NVARCHAR(MAX)), [CreateDate] FROM [dbo].[eMoneyXExpense]",
+    "DatabaseName": "eMoneyXDB",
+    "SelectedTableDbo": "dbo",
+    "TableName": "eMoneyXExpense"
+  },
+  "Environment": {
+    "Type": "LocalCPU",
+    "Version": 1
+  },
+  "RunHistory": {
+    "Version": 3,
+    "Type": "Result",
+    "Trials": [
+      {
+        "Version": 1,
+        "Type": "Trial",
+        "TrainerName": "ForecastBySsa",
+        "Score": 911.43228286026851,
+        "RuntimeInSeconds": 0.1,
+        "Parameter": {
+          "_SCHEMA_": "e0",
+          "e0": {
+            "WindowSize": 2,
+            "SeriesLength": 10,
+            "TrainSize": 25,
+            "Horizon": 10,
+            "OutputColumnName": "Amount",
+            "InputColumnName": "Amount",
+            "ConfidenceLowerBoundColumn": "Amount_LB",
+            "ConfidenceUpperBoundColumn": "Amount_UB"
+          }
+        }
+      },
+      {
+        "Version": 1,
+        "Type": "Trial",
+        "TrainerName": "ForecastBySsa",
+        "Score": 911.43228286026851,
+        "RuntimeInSeconds": 0.005,
+        "Parameter": {
+          "_SCHEMA_": "e0",
+          "e0": {
+            "WindowSize": 2,
+            "SeriesLength": 959,
+            "TrainSize": 25,
+            "Horizon": 10,
+            "OutputColumnName": "Amount",
+            "InputColumnName": "Amount",
+            "ConfidenceLowerBoundColumn": "Amount_LB",
+            "ConfidenceUpperBoundColumn": "Amount_UB"
+          }
+        }
+      },
+      {
+        "Version": 1,
+        "Type": "Trial",
+        "TrainerName": "ForecastBySsa",
+        "Score": 911.43228286026851,
+        "RuntimeInSeconds": 0.005,
+        "Parameter": {
+          "_SCHEMA_": "e0",
+          "e0": {
+            "WindowSize": 2,
+            "SeriesLength": 349,
+            "TrainSize": 25,
+            "Horizon": 10,
+            "OutputColumnName": "Amount",
+            "InputColumnName": "Amount",
+            "ConfidenceLowerBoundColumn": "Amount_LB",
+            "ConfidenceUpperBoundColumn": "Amount_UB"
+          }
+        }
+      },
+      {
+        "Version": 1,
+        "Type": "Trial",
+        "TrainerName": "ForecastBySsa",
+        "Score": 911.43228286026851,
+        "RuntimeInSeconds": 0.007,
+        "Parameter": {
+          "_SCHEMA_": "e0",
+          "e0": {
+            "WindowSize": 2,
+            "SeriesLength": 432,
+            "TrainSize": 25,
+            "Horizon": 10,
+            "OutputColumnName": "Amount",
+            "InputColumnName": "Amount",
+            "ConfidenceLowerBoundColumn": "Amount_LB",
+            "ConfidenceUpperBoundColumn": "Amount_UB"
+          }
+        }
+      },
+      {
+        "Version": 1,
+        "Type": "Trial",
+        "TrainerName": "ForecastBySsa",
+        "Score": 911.43228286026851,
+        "RuntimeInSeconds": 0.013,
+        "Parameter": {
+          "_SCHEMA_": "e0",
+          "e0": {
+            "WindowSize": 2,
+            "SeriesLength": 159,
+            "TrainSize": 25,
+            "Horizon": 10,
+            "OutputColumnName": "Amount",
+            "InputColumnName": "Amount",
+            "ConfidenceLowerBoundColumn": "Amount_LB",
+            "ConfidenceUpperBoundColumn": "Amount_UB"
+          }
+        }
+      }
+    ],
+    "Estimators": {
+      "e0": "ForecastBySsa"
+    },
+    "Schema": "e0",
+    "MetricName": "RMSE",
+    "ModelFilePath": "E:\\eMoneyX\\eMoneyX\\MLExpense.mlnet"
+  },
+  "Type": "TrainingConfig",
+  "Version": 5,
+  "TrainingOption": {
+    "Version": 3,
+    "OptimizeMetric": "RMSE",
+    "Subsampling": false,
+    "Tuner": "cfo",
+    "Type": "ForecastingTrainingOption",
+    "TrainingTime": 60,
+    "UseCrossValidation": false,
+    "Horizon": 10,
+    "LabelColumn": "Amount",
+    "UseDefaultIndex": true,
+    "ValidationOption": {
+      "Version": 0,
+      "Type": "CrossValidationValidationOption",
+      "NumberOfFolds": 5
+    }
+  }
+}

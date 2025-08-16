@@ -1,0 +1,365 @@
+﻿@page
+@model eMoneyX.Pages.DashboardModel
+@using System.Globalization
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Dashboard";
+
+    var th = CultureInfo.GetCultureInfo("th-TH");
+
+    // Prepare arrays for charts
+    var dailyLabelsIso = @Model.DailyExpenseStats.Select(d => d.ExpenseDay.ToString("yyyy-MM-dd")).ToArray();
+    var dailyTotals = @Model.DailyExpenseStats.Select(d => d.TotalExpense).ToArray();
+
+    var catLabels = @Model.ExpenseByCategory.Select(c => c.CategoryName).ToArray();
+    var catValues = @Model.ExpenseByCategory.Select(c => c.TotalExpense).ToArray();
+
+    string C2(decimal v) => v.ToString("C2", th);
+    string C2n(decimal? v) => v.HasValue ? v.Value.ToString("C2", th) : "฿0.00";
+}
+
+<style>
+    :root {
+        --teal: #66BFBF;
+        --ink: #111;
+        --muted: #6c757d;
+        --line: #e9ecef;
+        --bg: #fff;
+    }
+
+    .dash-title {
+        font-weight: 800;
+        letter-spacing: .2px;
+    }
+
+    .card-flat {
+        border: 1px solid var(--line);
+        border-radius: 0;
+        background: #fff;
+    }
+
+    .btn, .form-control, .form-select {
+        border-radius: 0;
+    }
+
+    .btn-teal {
+        background: var(--teal);
+        border-color: var(--teal);
+        color: #fff;
+    }
+
+        .btn-teal:hover {
+            filter: brightness(.93);
+            color: #fff;
+        }
+
+    .btn-outline-teal {
+        border: 1px solid var(--teal);
+        color: var(--teal);
+    }
+
+        .btn-outline-teal:hover {
+            background: var(--teal);
+            color: #fff;
+        }
+
+    .kpi .label {
+        color: var(--muted);
+        font-size: .9rem;
+    }
+
+    .kpi .val {
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: var(--teal);
+    }
+
+    .chart-wrap {
+        position: relative;
+        height: 260px;
+    }
+
+    .empty {
+        border: 1px dashed var(--line);
+        padding: 1rem;
+        text-align: center;
+        color: var(--muted);
+    }
+
+    .mini {
+        font-size: .9rem;
+        color: var(--muted);
+    }
+</style>
+
+<div class="container py-3">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="dash-title mb-1">Dashboard</h1>
+            <div class="mini">Quick snapshot of your spending. All amounts in THB.</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-teal" asp-page="/Expenses"><i class="bi bi-plus-circle me-1"></i> Add Expense</a>
+            <a class="btn btn-outline-teal" asp-page="/Expenses"><i class="bi bi-table me-1"></i> Manage Expenses</a>
+            <a class="btn btn-teal" asp-page="/Analysis"><i class="bi bi-bar-chart-line me-1"></i> View Analysis</a>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+            <div class="card-flat p-3 kpi h-100">
+                <div class="label"><i class="bi bi-calendar-day me-1"></i> Today</div>
+                <div class="val">@C2n(Model.ExpenseSummary?.TotalExpenseCurrentDay)</div>
+                <div id="kpiTodayHint" class="mini">vs 7-day avg: –</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card-flat p-3 kpi h-100">
+                <div class="label"><i class="bi bi-calendar-week me-1"></i> This Week</div>
+                <div class="val">@C2n(Model.ExpenseSummary?.TotalExpenseCurrentWeek)</div>
+                <div class="mini">Mon–Sun</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card-flat p-3 kpi h-100">
+                <div class="label"><i class="bi bi-calendar-event me-1"></i> This Month</div>
+                <div class="val">@C2n(Model.ExpenseSummary?.TotalExpenseCurrentMonth)</div>
+                <div id="kpiMoM" class="mini">MoM: –</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card-flat p-3 kpi h-100">
+                <div class="label"><i class="bi bi-bar-chart-steps me-1"></i> Year</div>
+                <div class="val">@C2n(Model.ExpenseSummary?.TotalExpenseCurrentYear)</div>
+                <div id="kpiTopCat" class="mini">Top category: –</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts + Insights -->
+    <div class="row g-3">
+        <!-- Daily Sparkline -->
+        <div class="col-lg-8">
+            <div class="card-flat p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0"><i class="bi bi-activity me-1"></i> Last 14 Days</h6>
+                    <div class="form-check mini">
+                        <input class="form-check-input" type="checkbox" id="sparkAvgToggle">
+                        <label class="form-check-label" for="sparkAvgToggle">7-day avg</label>
+                    </div>
+                </div>
+                @if (!dailyLabelsIso.Any())
+                {
+                    <div class="empty">No daily data yet. Add some expenses to see your trend.</div>
+                }
+                else
+                {
+                    <div class="chart-wrap"><canvas id="dailySpark"></canvas></div>
+                }
+            </div>
+        </div>
+
+        <!-- By Category (Donut) -->
+        <div class="col-lg-4">
+            <div class="card-flat p-3 h-100">
+                <h6 class="mb-2"><i class="bi bi-pie-chart me-1"></i> This Month by Category</h6>
+                @if (!catLabels.Any())
+                {
+                    <div class="empty">No category data for this month.</div>
+                }
+                else
+                {
+                    <div style="height:260px"><canvas id="donutCat"></canvas></div>
+                    <div class="mini mt-2" id="donutHint">Largest: –</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Expenses -->
+    <div class="card-flat p-3 mt-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="mb-0"><i class="bi bi-clock-history me-1"></i> Recent Expenses</h6>
+            <a class="btn btn-sm btn-outline-secondary" asp-page="/Expenses"><i class="bi bi-arrow-right"></i> See all</a>
+        </div>
+
+        @if (!Model.RecentExpenses.Any())
+        {
+            <div class="empty">No recent expenses. Log one to get started.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:140px;">Date</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th style="width:90px;">Cur</th>
+                            <th class="text-end" style="width:160px;">Amount</th>
+                            <th class="text-end" style="width:120px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.RecentExpenses)
+                        {
+                            <tr>
+                                <td>@r.ExpenseDate.ToString("dd MMM yyyy")</td>
+                                <td>@r.CategoryName</td>
+                                <td>@(string.IsNullOrWhiteSpace(r.Description) ? "-" : r.Description)</td>
+                                <td>@r.CurrencyCode</td>
+                                <td class="text-end">@r.Amount.ToString("N2", th)</td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-secondary" asp-page="/Expenses">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const fmtTHB = new Intl.NumberFormat('th-TH', { style:'currency', currency:'THB', maximumFractionDigits:2 });
+
+            // ----- Data from server -----
+            const labelsISO = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dailyLabelsIso)); // yyyy-MM-dd
+            const totalsAll = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dailyTotals));
+            const catLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(catLabels));
+            const catValues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(catValues));
+
+            // Helpers
+            const sum  = a => a.reduce((x,y)=> x + (+y||0), 0);
+            const mean = a => a.length ? sum(a)/a.length : 0;
+            const movingAvg = (arr, k=7) => arr.map((_,i)=> mean(arr.slice(Math.max(0,i-k+1), i+1)));
+
+            // ----- KPIs extras -----
+            (function setKpis(){
+                // Today vs 7-day avg (from end of series)
+                if (totalsAll.length > 0) {
+                    const last = +totalsAll[totalsAll.length-1] || 0;
+                    const last7 = totalsAll.slice(-7).map(Number);
+                    const avg = mean(last7) || 0;
+                    const diff = avg ? ((last-avg)/avg)*100 : 0;
+                    const el = document.getElementById('kpiTodayHint');
+                    el.textContent = `vs 7-day avg: ${diff>=0?'+':''}${diff.toFixed(1)}%`;
+                }
+
+                // Top category
+                if (Array.isArray(catValues) && catValues.length > 0) {
+                    let maxI = 0;
+                    for (let i=1;i<catValues.length;i++) if ((+catValues[i]||0) > (+catValues[maxI]||0)) maxI=i;
+                    const el = document.getElementById('kpiTopCat');
+                    if (el) el.textContent = `Top category: ${catLabels[maxI]} (${fmtTHB.format(+catValues[maxI]||0)})`;
+                }
+            })();
+
+            // ----- Daily sparkline (last 14 entries of current month data) -----
+            const ctxSpark = document.getElementById('dailySpark')?.getContext('2d');
+            let sparkChart;
+
+            function renderSpark(){
+                if (!ctxSpark || labelsISO.length === 0) return;
+
+                const N = 14;
+                const L = labelsISO.slice(-N);
+                const V = totalsAll.slice(-N).map(Number);
+
+                const avgOn = document.getElementById('sparkAvgToggle')?.checked;
+
+                const grad = ctxSpark.createLinearGradient(0,0,0,260);
+                grad.addColorStop(0, 'rgba(102,191,191,0.4)');
+                grad.addColorStop(1, 'rgba(102,191,191,0.05)');
+
+                const datasets = [{
+                    label: 'Total (THB)',
+                    data: V,
+                    type: 'line',
+                    borderColor: '#66BFBF',
+                    backgroundColor: grad,
+                    fill: true,
+                    tension: .25,
+                    pointRadius: 0,
+                    borderWidth: 2
+                }];
+
+                if (avgOn) {
+                    datasets.push({
+                        label: '7-day avg',
+                        data: movingAvg(V, 7),
+                        type: 'line',
+                        borderColor: '#0d6efd',
+                        backgroundColor: 'rgba(13,110,253,0.08)',
+                        fill: false,
+                        tension: .2,
+                        pointRadius: 0,
+                        borderWidth: 2
+                    });
+                }
+
+                const data = { labels: L.map(s => s.slice(5)), datasets };
+                const options = {
+                    responsive:true, maintainAspectRatio:false,
+                    plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: ctx => `${ctx.dataset.label}: ${fmtTHB.format(ctx.parsed.y)}` } } },
+                    scales:{
+                        x:{ grid:{ display:false } },
+                        y:{ beginAtZero:true, ticks:{ callback: v => fmtTHB.format(v) } }
+                    }
+                };
+
+                if (sparkChart) sparkChart.destroy();
+                sparkChart = new Chart(ctxSpark, { type:'line', data, options });
+
+                // Simple MoM hint (compare last 30-day average with previous 30-day average if we had it).
+                // In this page we only have current month, so just leave MoM as "–".
+                const mom = document.getElementById('kpiMoM');
+                if (mom && !mom.textContent.includes('%')) mom.textContent = 'MoM: –';
+            }
+
+            document.getElementById('sparkAvgToggle')?.addEventListener('change', renderSpark);
+
+            // ----- Donut by category -----
+            const ctxDonut = document.getElementById('donutCat')?.getContext('2d');
+            let donutChart;
+            function renderDonut(){
+                if (!ctxDonut || catLabels.length === 0) return;
+
+                // Build a set of gentle grays + teal highlight for largest
+                let maxI = 0; for (let i=1;i<catValues.length;i++) if ((+catValues[i]||0) > (+catValues[maxI]||0)) maxI=i;
+
+                const colors = catLabels.map((_,i)=> i===maxI ? '#66BFBF' : 'rgba(60,60,60,0.4)');
+                const borders= catLabels.map((_,i)=> i===maxI ? '#66BFBF' : 'rgba(60,60,60,1)');
+
+                const data = { labels: catLabels, datasets: [{ data: catValues, backgroundColor: colors, borderColor: borders, borderWidth: 1 }] };
+                const options = {
+                    responsive:true, maintainAspectRatio:false,
+                    plugins:{
+                        legend:{ position:'bottom' },
+                        tooltip:{ callbacks:{ label: c => `${c.label}: ${fmtTHB.format(c.parsed)}` } }
+                    },
+                    cutout: '60%'
+                };
+
+                if (donutChart) donutChart.destroy();
+                donutChart = new Chart(ctxDonut, { type:'doughnut', data, options });
+
+                const hint = document.getElementById('donutHint');
+                if (hint) hint.textContent = `Largest: ${catLabels[maxI]} (${fmtTHB.format(+catValues[maxI]||0)})`;
+            }
+
+            // Render
+            renderSpark();
+            renderDonut();
+        })();
+    </script>
+}

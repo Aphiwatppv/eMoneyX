@@ -1,0 +1,586 @@
+﻿@page
+@model eMoneyX.Pages.ExpensesModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Expenses";
+}
+
+<style>
+    :root {
+        --teal: #66BFBF;
+        --ink: #111;
+        --muted: #6c757d;
+        --line: #e9ecef;
+        --bg: #fff;
+    }
+
+    body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    }
+
+    /* Headings */
+    .section-title {
+        font-weight: 800;
+        font-size: 2rem;
+        color: var(--ink);
+        margin-bottom: .25rem;
+    }
+
+    /* Flats */
+    .card-flat {
+        border: 1px solid var(--line);
+        border-radius: 0;
+        box-shadow: none;
+        background: #fff;
+    }
+
+    .btn, .form-control, .form-select {
+        border-radius: 0;
+    }
+
+    .btn-teal {
+        background: var(--teal);
+        border-color: var(--teal);
+        color: #fff;
+    }
+
+        .btn-teal:hover {
+            filter: brightness(.93);
+            color: #fff;
+        }
+
+    .btn-outline-teal {
+        border: 1px solid var(--teal);
+        color: var(--teal);
+        background: transparent;
+    }
+
+        .btn-outline-teal:hover {
+            background: var(--teal);
+            color: #fff;
+        }
+
+    .btn-icon {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+    }
+
+    /* Tiles */
+    .tile {
+        padding: 1.25rem;
+        transition: transform .15s ease;
+    }
+
+        .tile:hover {
+            transform: translateY(-2px);
+        }
+
+    /* FAB */
+    .fab {
+        position: fixed;
+        bottom: 28px;
+        right: 28px;
+        z-index: 1050;
+        box-shadow: 0 6px 16px rgba(0,0,0,.15);
+        padding: .8rem 1.1rem;
+        font-weight: 700;
+    }
+
+    /* Modal */
+    .flat-modal .modal-content {
+        border-radius: 0;
+        border: 1px solid var(--line);
+    }
+
+    .flat-modal .modal-header, .flat-modal .modal-footer {
+        background: #f8f9fa;
+        border: 0;
+    }
+
+    /* Table */
+    .table-hover tbody tr:hover {
+        background: #fafbfc;
+    }
+
+    .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        align-items: end;
+    }
+
+        .filters .form-control, .filters .form-select {
+            min-width: 180px;
+        }
+
+    .statline {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        color: var(--muted);
+        font-size: .95rem;
+    }
+
+    .muted {
+        color: var(--muted);
+    }
+</style>
+
+<!-- Alerts -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Header -->
+<div class="container py-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-3">
+        <div>
+            <h1 class="section-title">Expenses</h1>
+            <p class="muted mb-0">Log it. Tag it. Done. Keep your spending tidy in seconds.</p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <button class="btn btn-outline-teal btn-icon" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                <i class="bi bi-tags"></i> Add Category
+            </button>
+            <button class="btn btn-outline-teal btn-icon" data-bs-toggle="modal" data-bs-target="#addCurrencyModal">
+                <i class="bi bi-currency-exchange"></i> Add Currency
+            </button>
+            <button class="btn btn-teal btn-icon" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
+                <i class="bi bi-plus-circle"></i> Add Expense
+            </button>
+        </div>
+    </div>
+
+    <!-- Tiles -->
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card-flat tile h-100 text-center">
+                <div class="mb-2">
+                    <i class="bi bi-table" style="font-size:2rem;"></i>
+                </div>
+                <h5 class="fw-bold mb-1">Expense Records</h5>
+                <div class="muted mb-3">Browse, filter, and export your entries.</div>
+                <button class="btn btn-outline-teal btn-icon" data-bs-toggle="modal" data-bs-target="#expenseTableModal">
+                    <i class="bi bi-eye"></i> View Expenses
+                </button>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card-flat tile h-100 text-center">
+                <div class="mb-2">
+                    <i class="bi bi-graph-up-arrow" style="font-size:2rem;"></i>
+                </div>
+                <h5 class="fw-bold mb-1">Expense Analysis</h5>
+                <div class="muted mb-3">See trends and spot outliers at a glance.</div>
+                <a class="btn btn-outline-teal btn-icon" asp-page="/Analysis">
+                    <i class="bi bi-bar-chart-line"></i> Go to Analysis
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FAB (quick add) -->
+<button class="btn btn-teal fab btn-icon" data-bs-toggle="modal" data-bs-target="#addExpenseModal" title="Add expense">
+    <i class="bi bi-plus-lg"></i> Add Expense
+</button>
+
+<!-- Expense Table Modal -->
+<div class="modal fade" id="expenseTableModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content flat-modal">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-table me-2"></i> Expense Records</h5>
+                <div class="d-flex gap-2">
+                    <button id="exportCsvBtn" class="btn btn-outline-teal btn-sm btn-icon" type="button">
+                        <i class="bi bi-download"></i> Export CSV
+                    </button>
+                    <button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                @if (Model.Expenses != null && Model.Expenses.Any())
+                {
+                    <!-- Filters -->
+                    <div class="card-flat p-3 mb-3">
+                        <div class="filters">
+                            <div>
+                                <label class="form-label mb-1">Search</label>
+                                <input id="fltSearch" type="text" class="form-control" placeholder="Category, currency, description..." />
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">From</label>
+                                <input id="fltFrom" type="date" class="form-control" />
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">To</label>
+                                <input id="fltTo" type="date" class="form-control" />
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Category</label>
+                                <select id="fltCategory" class="form-select">
+                                    <option value="">All</option>
+                                    @foreach (var cat in Model.CategoryList)
+                                    {
+                                        <option value="@cat.Text">@cat.Text</option>
+                                    }
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Currency</label>
+                                <select id="fltCurrency" class="form-select">
+                                    <option value="">All</option>
+                                    @foreach (var cur in Model.CurrencyList)
+                                    {
+                                        <option value="@cur.Text">@cur.Text</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="ms-auto">
+                                <button id="fltClear" class="btn btn-outline-secondary">Clear</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="expensesTable" class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Currency</th>
+                                    <th>Date</th>
+                                    <th class="text-end">Amount</th>
+                                    <th>Description</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Expenses)
+                                {
+                                    <tr data-cat="@item.CategoryName"
+                                        data-cur="@item.CurrencyCode"
+                                        data-date="@item.ExpenseDate.ToString("yyyy-MM-dd")"
+                                        data-amount="@item.Amount"
+                                        data-text="@((item.CategoryName + " " + item.CurrencyCode + " " + (item.Description ?? "")).ToLower())">
+                                        <td>@item.CategoryName</td>
+                                        <td>@item.CurrencyCode</td>
+                                        <td>@item.ExpenseDate.ToString("dd MMM yyyy")</td>
+                                        <td class="text-end">@item.Amount.ToString("N2")</td>
+                                        <td>@item.Description</td>
+                                        <td class="text-end">
+                                            <button class="btn btn-sm btn-outline-secondary btn-icon edit-expense-btn"
+                                                    data-bs-toggle="modal" data-bs-target="#updateExpenseModal"
+                                                    data-expense-id="@item.ExpenseId"
+                                                    data-category-id="@item.CategoryId"
+                                                    data-currency-id="@item.CurrencyId"
+                                                    data-expense-date="@item.ExpenseDate:yyyy-MM-dd"
+                                                    data-amount="@item.Amount"
+                                                    data-description="@item.Description">
+                                                <i class="bi bi-pencil-square"></i> Edit
+                                            </button>
+                                            <form method="post" asp-page-handler="DeleteExpense" class="d-inline">
+                                                <input type="hidden" name="expenseId" value="@item.ExpenseId" />
+                                                <button class="btn btn-sm btn-outline-danger btn-icon"
+                                                        onclick="return confirm('Delete this expense?');">
+                                                    <i class="bi bi-trash"></i> Delete
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="6">
+                                        <div class="statline">
+                                            <span id="statCount">0 rows</span>
+                                            <span>•</span>
+                                            <span id="statTotal">Total: ฿0.00</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning text-center mb-0">No expense records yet. Add your first one below.</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Category Modal -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+        <form method="post" asp-page-handler="AddCategory">
+            <div class="modal-content flat-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-tags me-2"></i> Add Category</h5>
+                    <button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Category Name</label>
+                        <input type="text" name="CategoryName" class="form-control" placeholder="e.g., Food, Travel, Utilities" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline-secondary" data-bs-dismiss="modal" type="button">Cancel</button>
+                    <button class="btn btn-teal" type="submit"><i class="bi bi-save"></i> Save</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Add Currency Modal -->
+<div class="modal fade" id="addCurrencyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+        <form method="post" asp-page-handler="AddCurrency">
+            <div class="modal-content flat-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-currency-exchange me-2"></i> Add Currency</h5>
+                    <button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Currency Code</label>
+                        <input type="text" name="CurrencyCode" class="form-control" placeholder="e.g., THB, USD, EUR" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Currency Name</label>
+                        <input type="text" name="CurrencyName" class="form-control" placeholder="e.g., Thai Baht" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline-secondary" data-bs-dismiss="modal" type="button">Cancel</button>
+                    <button class="btn btn-teal" type="submit"><i class="bi bi-save"></i> Save</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Add Expense Modal -->
+<div class="modal fade" id="addExpenseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <form method="post" asp-page-handler="AddExpense">
+            <div class="modal-content flat-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i> Add Expense</h5>
+                    <button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Category</label>
+                            <select name="NewExpense.CategoryId" class="form-select" required>
+                                <option value="">Select Category</option>
+                                @foreach (var cat in Model.CategoryList)
+                                {
+                                    <option value="@cat.Value">@cat.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Currency</label>
+                            <select name="NewExpense.CurrencyId" class="form-select" required>
+                                <option value="">Select Currency</option>
+                                @foreach (var cur in Model.CurrencyList)
+                                {
+                                    <option value="@cur.Value">@cur.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Expense Date</label>
+                            <input type="date" name="NewExpense.ExpenseDate" class="form-control" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Amount</label>
+                            <input type="number" step="0.01" name="NewExpense.Amount" class="form-control" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea name="NewExpense.Description" class="form-control" rows="3" placeholder="Add a note (optional)"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline-secondary" data-bs-dismiss="modal" type="button">Cancel</button>
+                    <button class="btn btn-teal" type="submit"><i class="bi bi-save"></i> Save</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Update Expense Modal -->
+<div class="modal fade" id="updateExpenseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <form method="post" asp-page-handler="UpdateExpense">
+            <div class="modal-content flat-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i> Update Expense</h5>
+                    <button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="updExpenseId" name="UpdatedExpense.ExpenseId" />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Category</label>
+                            <select id="updCategoryId" name="UpdatedExpense.CategoryId" class="form-select" required>
+                                <option value="">Select Category</option>
+                                @foreach (var cat in Model.CategoryList)
+                                {
+                                    <option value="@cat.Value">@cat.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Currency</label>
+                            <select id="updCurrencyId" name="UpdatedExpense.CurrencyId" class="form-select" required>
+                                <option value="">Select Currency</option>
+                                @foreach (var cur in Model.CurrencyList)
+                                {
+                                    <option value="@cur.Value">@cur.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Expense Date</label>
+                            <input type="date" id="updExpenseDate" name="UpdatedExpense.ExpenseDate" class="form-control" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Amount</label>
+                            <input type="number" step="0.01" id="updAmount" name="UpdatedExpense.Amount" class="form-control" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea id="updDescription" name="UpdatedExpense.Description" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline-secondary" data-bs-dismiss="modal" type="button">Cancel</button>
+                    <button class="btn btn-teal" type="submit"><i class="bi bi-save"></i> Update</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            /* ----- Wire Update modal fields ----- */
+            const updateModal = document.getElementById('updateExpenseModal');
+            if (updateModal) {
+                updateModal.addEventListener('show.bs.modal', function (event) {
+                    const button = event.relatedTarget;
+                    document.getElementById('updExpenseId').value   = button.getAttribute('data-expense-id');
+                    document.getElementById('updCategoryId').value  = button.getAttribute('data-category-id');
+                    document.getElementById('updCurrencyId').value  = button.getAttribute('data-currency-id');
+                    document.getElementById('updExpenseDate').value = button.getAttribute('data-expense-date');
+                    document.getElementById('updAmount').value      = button.getAttribute('data-amount');
+                    document.getElementById('updDescription').value = button.getAttribute('data-description');
+                });
+            }
+
+            /* ----- Table filters, totals & CSV export ----- */
+            const table = document.getElementById('expensesTable');
+            if (!table) return;
+
+            const rows = Array.from(table.querySelectorAll('tbody tr'));
+            const fmtTHB = new Intl.NumberFormat('th-TH', { style:'currency', currency:'THB', maximumFractionDigits:2 });
+
+            const elSearch   = document.getElementById('fltSearch');
+            const elFrom     = document.getElementById('fltFrom');
+            const elTo       = document.getElementById('fltTo');
+            const elCat      = document.getElementById('fltCategory');
+            const elCur      = document.getElementById('fltCurrency');
+            const elClear    = document.getElementById('fltClear');
+            const elCount    = document.getElementById('statCount');
+            const elTotal    = document.getElementById('statTotal');
+            const btnExport  = document.getElementById('exportCsvBtn');
+
+            const getDate = s => s ? new Date(s + 'T00:00:00') : null;
+
+            function applyFilters() {
+                const q   = (elSearch.value || '').toLowerCase().trim();
+                const d0  = getDate(elFrom.value);
+                const d1  = getDate(elTo.value);
+                const cat = (elCat.value || '').toLowerCase();
+                const cur = (elCur.value || '').toLowerCase();
+
+                let visible = 0, sum = 0;
+
+                rows.forEach(tr => {
+                    const text = tr.dataset.text || '';
+                    const rowCat = (tr.dataset.cat || '').toLowerCase();
+                    const rowCur = (tr.dataset.cur || '').toLowerCase();
+                    const rowAmt = parseFloat(tr.dataset.amount || '0');
+                    const rowDate = getDate(tr.dataset.date || '');
+
+                    let ok = true;
+                    if (q && !text.includes(q)) ok = false;
+                    if (cat && rowCat !== cat) ok = false;
+                    if (cur && rowCur !== cur) ok = false;
+                    if (d0 && (!rowDate || rowDate < d0)) ok = false;
+                    if (d1 && (!rowDate || rowDate > d1)) ok = false;
+
+                    tr.style.display = ok ? '' : 'none';
+                    if (ok) { visible++; sum += rowAmt; }
+                });
+
+                elCount.textContent = `${visible} row${visible===1?'':'s'}`;
+                elTotal.textContent = `Total: ${fmtTHB.format(sum)}`;
+            }
+
+            [elSearch, elFrom, elTo, elCat, elCur].forEach(el => el?.addEventListener('input', applyFilters));
+            elClear?.addEventListener('click', function () {
+                if (elSearch) elSearch.value = '';
+                if (elFrom)   elFrom.value   = '';
+                if (elTo)     elTo.value     = '';
+                if (elCat)    elCat.value    = '';
+                if (elCur)    elCur.value    = '';
+                applyFilters();
+            });
+
+            btnExport?.addEventListener('click', function () {
+                const visibleRows = rows.filter(tr => tr.style.display !== 'none');
+                const head = ['Category','Currency','Date','Amount','Description'];
+                const body = visibleRows.map(tr => {
+                    const tds = tr.querySelectorAll('td');
+                    const cols = [0,1,2,3,4].map(i => (tds[i]?.innerText ?? '').replace(/"/g,'""'));
+                    return `"${cols.join('","')}"`;
+                }).join('\n');
+                const csv = head.join(',') + '\n' + body;
+                const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href=url; a.download='expenses_filtered.csv'; a.click(); URL.revokeObjectURL(url);
+            });
+
+            // Initial totals
+            applyFilters();
+        });
+    </script>
+}

@@ -1,0 +1,56 @@
+﻿@page
+@model eMoneyX.Pages.SignUpModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Sign Up";
+}
+
+<div class="container-fluid vh-100">
+    <div class="row justify-content-center align-items-center h-100">
+        <div class="col-lg-6 col-md-8">
+            <div class="card bg-dark shadow rounded-4 text-white p-4">
+                <h2 class="text-center mb-4 fw-bold">🚀 Create Account</h2>
+
+                @if (!string.IsNullOrEmpty(Model.Message))
+                {
+                    <div class="alert alert-secondary text-center">@Model.Message</div>
+                }
+
+                <form method="post">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <input asp-for="Input.Username" class="form-control form-control-lg bg-secondary border-0 text-white" placeholder="Username" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <input asp-for="Input.LastName" class="form-control form-control-lg bg-secondary border-0 text-white" placeholder="Last Name" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <input asp-for="Input.DateOfBirth" type="date" class="form-control form-control-lg bg-secondary border-0 text-white" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <input asp-for="Input.Email" type="email" class="form-control form-control-lg bg-secondary border-0 text-white" placeholder="Email" required />
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <input asp-for="Input.Password" type="password" class="form-control form-control-lg bg-secondary border-0 text-white" placeholder="Password" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <input asp-for="Input.ConfirmPassword" type="password" class="form-control form-control-lg bg-secondary border-0 text-white" placeholder="Confirm Password" required />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg rounded-pill w-100">Create Account</button>
+
+                    <div class="text-center mt-3">
+                        Already have an account?
+                        <a asp-page="/Index" class="text-decoration-none text-primary fw-bold">Sign in here</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,149 @@
+﻿@model eMoneyXAuthen.Model.UserByTokenResponse
+@{
+    var page = (ViewContext.RouteData.Values["page"] as string) ?? string.Empty;
+    bool IsActive(string p) => page.Equals(p, StringComparison.OrdinalIgnoreCase);
+
+    // Display name & initials
+    var displayName = !string.IsNullOrWhiteSpace(Model?.Username)
+        ? Model.Username
+        : (Model?.Email?.Split('@').FirstOrDefault() ?? "User");
+
+    var nameParts = displayName.Split(new[] { ' ', '_' }, StringSplitOptions.RemoveEmptyEntries);
+    var initials = new string(nameParts.Take(2).Where(s => s.Length > 0).Select(s => char.ToUpperInvariant(s[0])).ToArray());
+    if (string.IsNullOrWhiteSpace(initials)) { initials = "U"; }
+
+    // DOB shown as "dd MMM yyyy" if meaningful
+    var dobText = (Model != null && Model.DateOfBirth != default(DateTime))
+        ? Model.DateOfBirth.ToString("dd MMM yyyy")
+        : "-";
+}
+<style>
+    /* Navbar tweaks to match flat/teal system */
+    .navbar {
+        background: var(--bg);
+    }
+
+        .navbar .nav-link {
+            color: var(--ink);
+        }
+
+            .navbar .nav-link.active {
+                font-weight: 700;
+                border-bottom: 2px solid var(--teal);
+            }
+
+    .navbar-brand {
+        font-weight: 800;
+        letter-spacing: .2px;
+        color: var(--ink);
+    }
+
+        .navbar-brand .logo-dot {
+            color: var(--teal);
+        }
+
+    .avatar-initials {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--teal);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: .85rem;
+    }
+
+    .dropdown-menu {
+        border-radius: 0;
+    }
+</style>
+
+<nav class="navbar navbar-expand-lg fixed-top border-bottom">
+    <div class="container-fluid">
+        <a class="navbar-brand d-flex align-items-center gap-2" asp-page="/Dashboard" aria-label="eMoneyX Dashboard">
+            <i class="bi bi-cash-coin logo-dot"></i>
+            <span>eMoneyX</span>
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent"
+                aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarContent">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link @(IsActive("/Dashboard") ? "active" : null)" asp-page="/Dashboard" aria-current="page">Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(IsActive("/Expenses") ? "active" : null)" asp-page="/Expenses">Expenses</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(IsActive("/Analysis") ? "active" : null)" asp-page="/Analysis">Analysis</a>
+                </li>
+            </ul>
+
+            <ul class="navbar-nav ms-auto align-items-center">
+                <!-- Theme toggle -->
+                <li class="nav-item me-2">
+                    <button id="themeToggle" class="btn btn-outline-teal btn-sm" type="button" aria-label="Toggle theme">
+                        <i class="bi bi-moon"></i>
+                    </button>
+                </li>
+
+                <!-- User menu -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="avatar-initials">@initials</span>
+                        <span class="d-none d-sm-inline">@displayName</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li class="dropdown-item-text">
+                            <i class="bi bi-envelope me-2"></i>@Model?.Email
+                        </li>
+                        <li class="dropdown-item-text">
+                            <i class="bi bi-calendar me-2"></i>@dobText
+                        </li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
+                            <form method="post" asp-page="/Index" asp-page-handler="SignOut">
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Logout
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<script>
+    (function(){
+        // Theme toggle: uses emxSetTheme from layout if present, else falls back
+        const btn = document.getElementById('themeToggle');
+        if (!btn) return;
+
+        function setIcon() {
+            const theme = document.documentElement.getAttribute('data-bs-theme') || 'light';
+            btn.innerHTML = theme === 'dark' ? '<i class="bi bi-sun"></i>' : '<i class="bi bi-moon"></i>';
+            btn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+        }
+
+        btn.addEventListener('click', function(){
+            const cur = document.documentElement.getAttribute('data-bs-theme') || 'light';
+            const next = cur === 'dark' ? 'light' : 'dark';
+            if (window.emxSetTheme) window.emxSetTheme(next);
+            else {
+                document.documentElement.setAttribute('data-bs-theme', next);
+                try { localStorage.setItem('emx-theme', next); } catch(e) {}
+            }
+            setIcon();
+        });
+
+        setIcon();
+    })();
+</script>
